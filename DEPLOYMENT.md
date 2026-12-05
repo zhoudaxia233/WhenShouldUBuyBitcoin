@@ -395,6 +395,22 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
+### Update the Wealth Distribution Without Redeploying
+
+BitInfoCharts may refuse requests from the server while still answering a home
+connection. In that case, fetch the table on your own machine and copy it into
+the server's `data/` directory:
+
+```bash
+poetry run python scripts/update_distribution_data.py --output /tmp/wealth_distribution.json
+scp /tmp/wealth_distribution.json root@your-server:/opt/dca-service/data/wealth_distribution.json
+```
+
+- Use the checkout path of your server in place of `/opt/dca-service`.
+- The stats page shows it as cached BitInfoCharts data, dated when the file was copied.
+- The next request that misses a live fetch picks it up; no restart is needed.
+- A missing or malformed file is ignored, and the bundled copy is used instead.
+
 ### Restart Services
 
 ```bash
