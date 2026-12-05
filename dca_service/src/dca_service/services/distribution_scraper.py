@@ -15,6 +15,8 @@ import threading
 import time
 from pathlib import Path
 
+from dca_service.config import settings
+
 
 logger = logging.getLogger(__name__)
 BITINFOCHARTS_DISTRIBUTION_URL = "https://bitinfocharts.com/top-100-richest-bitcoin-addresses.html"
@@ -245,8 +247,35 @@ def _parse_percentile(addresses_total_str: str) -> str:
         return "Unknown"
 
 
+def _load_uploaded_snapshot() -> Optional[tuple[List[Dict[str, str]], str]]:
+    """Return (rows, as_of) from the snapshot file copied to the server, if usable."""
+    path_setting = settings.WEALTH_DISTRIBUTION_SNAPSHOT_PATH
+    if not path_setting:
+        return None
+    path = Path(path_setting)
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        mtime = path.stat().st_mtime
+    except FileNotFoundError:
+        return None
+    except Exception as exc:
+        logger.warning(f"Ignoring unreadable wealth distribution snapshot: {exc}")
+        return None
+    if not (
+        isinstance(rows, list)
+        and rows
+        and all(isinstance(row, dict) and row.get("tier") and row.get("percentile") for row in rows)
+    ):
+        logger.warning("Ignoring wealth distribution snapshot without tier and percentile rows")
+        return None
+    return rows, datetime.fromtimestamp(mtime, tz=timezone.utc).isoformat()
+
+
 def _load_static_distribution() -> List[Dict[str, str]]:
-    """Load bundled distribution data for explicit offline fallback callers."""
+    """Load the uploaded snapshot, else the bundled data, for offline fallback callers."""
+    uploaded = _load_uploaded_snapshot()
+    if uploaded:
+        return uploaded[0]
     try:
         data = pkgutil.get_data("dca_service", "data/wealth_distribution.json")
         if data:
@@ -343,6 +372,16 @@ def fetch_distribution_with_status(
                 "as_of": as_of,
             }
         if allow_static_fallback:
+            uploaded = _load_uploaded_snapshot()
+            if uploaded:
+                rows, as_of = uploaded
+                _record_status(status="stale", source="uploaded_snapshot", as_of=as_of)
+                return {
+                    "data": rows,
+                    "data_status": "stale",
+                    "source": "uploaded_snapshot",
+                    "as_of": as_of,
+                }
             _record_status(
                 status="static",
                 source="bundled_static",

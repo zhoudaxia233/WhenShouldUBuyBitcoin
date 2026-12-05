@@ -55,6 +55,9 @@ class Settings(BaseSettings):
     METRICS_MAX_AGE_HOURS: int = 48
     METRICS_BACKEND: str = "realtime"  # "csv" or "realtime"
     METRICS_FALLBACK_TO_CSV: bool = True
+    # A wealth distribution JSON copied onto the server when BitInfoCharts blocks
+    # it; used before the bundled copy, so updating it needs no redeploy.
+    WEALTH_DISTRIBUTION_SNAPSHOT_PATH: str = ""
     API_V1_STR: str = "/api"
     PROJECT_NAME: str = "SatsFlow"
     APP_VERSION: str = _detect_app_version()

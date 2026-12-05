@@ -217,3 +217,67 @@ def test_stale_cache_diagnostics_preserve_live_http_failure_details():
     assert diagnostics["last_error_message_sanitized"] == "BitInfoCharts returned HTTP 403."
     assert diagnostics["last_http_status"] == 403
     assert isinstance(diagnostics["elapsed_ms"], int)
+
+
+SNAPSHOT_ROWS = [
+    {
+        "tier": "[1 - 10)",
+        "balance": "[1 - 10)",
+        "addresses": "200000",
+        "coins": "500000",
+        "usd": "$38200000000",
+        "percent_coins": "2.50%",
+        "percentile": "Top 1.55%",
+    }
+]
+
+
+def _write_snapshot(tmp_path, content):
+    import json
+    import os
+
+    path = tmp_path / "wealth_distribution.json"
+    path.write_text(content if isinstance(content, str) else json.dumps(content), encoding="utf-8")
+    os.utime(path, (1764000000, 1764000000))  # 2025-11-24T16:00:00Z
+    return path
+
+
+def test_uploaded_snapshot_is_used_before_bundled_data_and_labeled_with_its_date(tmp_path, monkeypatch):
+    """A snapshot copied to the server replaces the bundled fallback without a redeploy."""
+    path = _write_snapshot(tmp_path, SNAPSHOT_ROWS)
+    monkeypatch.setattr(distribution_scraper.settings, "WEALTH_DISTRIBUTION_SNAPSHOT_PATH", str(path))
+
+    with patch("requests.get", side_effect=Exception("Network error")):
+        snapshot = fetch_distribution_with_status(
+            use_cache=False, allow_static_fallback=True, allow_stale_cache=True
+        )
+
+    assert snapshot["data"] == SNAPSHOT_ROWS
+    assert snapshot["data_status"] == "stale"
+    assert snapshot["source"] == "uploaded_snapshot"
+    assert snapshot["as_of"] == "2025-11-24T16:00:00+00:00"
+
+
+def test_fetch_distribution_static_fallback_prefers_uploaded_snapshot(tmp_path, monkeypatch):
+    path = _write_snapshot(tmp_path, SNAPSHOT_ROWS)
+    monkeypatch.setattr(distribution_scraper.settings, "WEALTH_DISTRIBUTION_SNAPSHOT_PATH", str(path))
+
+    with patch("requests.get", side_effect=Exception("Network error")):
+        result = fetch_distribution(use_cache=False, allow_static_fallback=True)
+
+    assert result == SNAPSHOT_ROWS
+
+
+@pytest.mark.parametrize("content", [None, "not json", "[]", '{"tier": "x"}', '[{"tier": "[1 - 10)"}]'])
+def test_missing_or_broken_snapshot_falls_back_to_bundled_data(tmp_path, monkeypatch, content):
+    path = tmp_path / "missing.json" if content is None else _write_snapshot(tmp_path, content)
+    monkeypatch.setattr(distribution_scraper.settings, "WEALTH_DISTRIBUTION_SNAPSHOT_PATH", str(path))
+
+    with patch("requests.get", side_effect=Exception("Network error")):
+        snapshot = fetch_distribution_with_status(
+            use_cache=False, allow_static_fallback=True, allow_stale_cache=True
+        )
+
+    assert snapshot["data_status"] == "static"
+    assert snapshot["source"] == "bundled_static"
+    assert "[100,000 - 1,000,000)" in [item["tier"] for item in snapshot["data"]]
