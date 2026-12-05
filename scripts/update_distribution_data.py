@@ -50,6 +50,9 @@ def write_distribution_snapshot(output_path: Path = DEFAULT_OUTPUT_PATH) -> Path
         tmp.write("\n")
         tmp_path = Path(tmp.name)
 
+    # NamedTemporaryFile is private (0600); scp keeps that mode, and the
+    # server's app user could not read the copied snapshot.
+    tmp_path.chmod(0o644)
     tmp_path.replace(output_path)
     return output_path
 
