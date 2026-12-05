@@ -409,7 +409,7 @@ scp /tmp/wealth_distribution.json root@your-server:/opt/dca-service/data/wealth_
 - Use the checkout path of your server in place of `/opt/dca-service`.
 - The stats page shows it as cached BitInfoCharts data, dated when the file was copied.
 - The next request that misses a live fetch picks it up; no restart is needed.
-- A missing or malformed file is ignored, and the bundled copy is used instead.
+- A missing, unreadable or malformed file is ignored, and the bundled copy is used instead. The container runs as UID 1000, so the file must be world-readable (`chmod 644`); the script writes it that way and `scp` keeps the mode.
 
 ### Restart Services
 

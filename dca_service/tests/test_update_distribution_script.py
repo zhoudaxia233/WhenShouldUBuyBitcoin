@@ -53,3 +53,14 @@ def test_update_distribution_script_returns_failure_for_empty_data(tmp_path: Pat
 
     assert exit_code == 1
     assert not output_path.exists()
+
+
+def test_update_distribution_script_writes_a_world_readable_file(tmp_path: Path):
+    """The server's app user must read a snapshot copied with scp, which keeps the mode."""
+    output_path = tmp_path / "wealth_distribution.json"
+    rows = [{"tier": "[1 - 10)", "percentile": "Top 1.66%"}]
+
+    with patch.object(update_distribution_data, "fetch_distribution", return_value=rows):
+        update_distribution_data.write_distribution_snapshot(output_path)
+
+    assert output_path.stat().st_mode & 0o777 == 0o644
