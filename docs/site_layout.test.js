@@ -91,10 +91,18 @@ describe("Site layout", () => {
             expect(html).toContain('id="todayRefresh"');
         });
 
-        it("shows the three measures, with the ahr999 meter", () => {
-            for (const id of ["todayMeter", "todayNeedle", "todayAhr999", "todayDcaCost", "todayDcaBar", "todayTrend", "todayTrendBar"]) {
+        it("shows the readings against past cycle bottoms next to the ahr999 meter", () => {
+            for (const id of ["todayCycle", "todayCycleRows", "todayCycleChip", "todayCycleHistory", "todayMeter", "todayNeedle", "todayAhr999"]) {
                 expect(html).toContain(`id="${id}"`);
             }
+            expect(html).toContain("ahr999 · how much extra");
+        });
+
+        it("no longer gives the power-law trend a card of its own", () => {
+            for (const id of ["todayTrend", "todayTrendBar", "todayDcaCost", "todayDcaBar", "todayCrossSection"]) {
+                expect(html).not.toContain(`id="${id}"`);
+            }
+            expect(html).not.toContain(">Power-law trend<");
         });
 
         it("keeps the full daily summary and the detailed numbers behind disclosures", () => {
@@ -198,18 +206,17 @@ describe("Backtest findings", () => {
     });
 });
 
-describe("Cross-checks", () => {
-    it("has its own section next to the ahr999 measures, hidden until there is data", () => {
-        const html = readFileSync(join(process.cwd(), "docs", "index.html"), "utf-8");
-        expect(html).toMatch(/<section id="todayCrossSection" class="today-crosschecks" aria-labelledby="crossTitle" hidden>/);
-        expect(html).toContain('id="todayCrossChecks"');
-        expect(html).toContain('id="todayCrossSummary"');
+describe("Cycle readings", () => {
+    it("are built from the price history and the live price", () => {
+        const realtime = readFileSync(join(process.cwd(), "docs", "realtime.js"), "utf-8");
+        expect(realtime).toContain("window.TodayView.buildCycle(");
+        expect(realtime).not.toContain("renderCrossChecks");
     });
 
-    it("feeds MVRV and the 200-week average to the Today view", () => {
-        const realtime = readFileSync(join(process.cwd(), "docs", "realtime.js"), "utf-8");
-        expect(realtime).toContain("async function loadLatestMvrv()");
-        expect(realtime).toContain("window.TodayView.renderCrossChecks({ price: realtimePrice, ma200w, mvrv: latestMvrv });");
+    it("come with futures funding in the market backdrop", () => {
+        const html = readFileSync(join(process.cwd(), "docs", "index.html"), "utf-8");
+        expect(html).toContain("https://fapi.binance.com/fapi/v1/fundingRate?symbol=BTCUSDT&limit=90");
+        expect(html).toContain("these turned early in past bear markets");
     });
 });
 

@@ -61,34 +61,6 @@ async function loadCSVData() {
 }
 
 /**
- * Latest MVRV reading from the on-chain dataset, or null when unavailable.
- * Used only as a cross-check, so a failure must not break the page.
- * @returns {Promise<{value: number, date: string}|null>}
- */
-async function loadLatestMvrv() {
-    try {
-        const response = await fetch(`data/onchain_metrics.csv?t=${Date.now()}`, { cache: "no-store" });
-        if (!response.ok) return null;
-        const lines = (await response.text()).trim().split("\n");
-        const headers = lines[0].split(",");
-        const dateIndex = headers.indexOf("date");
-        const mvrvIndex = headers.indexOf("mvrv");
-        if (dateIndex < 0 || mvrvIndex < 0) return null;
-        for (let i = lines.length - 1; i > 0; i--) {
-            const values = lines[i].split(",");
-            const value = parseFloat(values[mvrvIndex]);
-            if (Number.isFinite(value)) {
-                return { value, date: values[dateIndex] };
-            }
-        }
-        return null;
-    } catch (error) {
-        console.warn("MVRV cross-check unavailable:", error);
-        return null;
-    }
-}
-
-/**
  * Load metadata (trend parameters) from JSON
  * @returns {Promise<Object>} Metadata object with trend_a and trend_b
  */
@@ -763,11 +735,10 @@ async function checkRealtimeStatus() {
 
         // 1. Load historical data
         console.log("Loading historical data...");
-        const [csvData, metadata, dailyReportSnapshot, latestMvrv] = await Promise.all([
+        const [csvData, metadata, dailyReportSnapshot] = await Promise.all([
             loadCSVData(),
             loadMetadata(),
             loadDailyReportSnapshot(),
-            loadLatestMvrv(),
         ]);
 
         // Extract close prices from CSV
@@ -849,16 +820,19 @@ async function checkRealtimeStatus() {
         };
         displayResults(statusData);
         if (window.TodayView) {
+            // Six price-only readings against past cycle bottoms, moved by the live price
+            statusData.cycle = window.TodayView.buildCycle({
+                history: csvData.map((row) => ({ date: row.date, close: parseFloat(row.close_price) })),
+                price: realtimePrice,
+                now,
+                ratioDCA,
+                dcaCost,
+                ahr999,
+            });
             window.TodayView.renderStatus(
                 statusData,
                 window.TodayView.onchainFromReport(dailyReportSnapshot)
             );
-            // 200-week average: last 1,399 daily closes plus today's live price
-            const last1399 = historicalPrices.slice(-1399).filter(Number.isFinite);
-            const ma200w = last1399.length === 1399
-                ? (last1399.reduce((sum, price) => sum + price, 0) + realtimePrice) / 1400
-                : null;
-            window.TodayView.renderCrossChecks({ price: realtimePrice, ma200w, mvrv: latestMvrv });
         }
     } catch (error) {
         // Public page: log the details, show a plain message
