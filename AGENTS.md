@@ -9,6 +9,10 @@ than speed or agreement.
 - Use TDD for behavior changes and bug fixes: write the failing test first,
   verify it fails for the intended reason, implement the smallest fix, then
   verify the test passes.
+- Before pushing, run CI's lint as well as the tests:
+  `uvx ruff@0.14.4 check src dca_service/src main.py scripts --select F`
+  (the `lint` job in `.github/workflows/test.yml`). The test suites do not
+  catch an unused import; PR #149 failed CI on one.
 - For frontend changes, verify the affected route in a browser. Check desktop
   and mobile viewports when the route has responsive behavior.
 - Do not expose raw exceptions, stack traces, secrets, request internals, or

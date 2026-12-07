@@ -15,7 +15,7 @@ import csv
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 # A pause longer than this ends a stretch of regular buying.
 REGULAR_GAP_DAYS = 60
