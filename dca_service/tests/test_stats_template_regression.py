@@ -75,27 +75,8 @@ def test_performance_chart_does_not_reprice_invested_capital_from_wallet_avg_cos
     assert "performanceValue.push(walletValue);" in chart_series_body
 
 
-def test_trading_style_supports_language_toggle_and_language_aware_request():
-    html = _load_stats_template()
-    assert 'id="tradingStyleLangEn"' in html
-    assert 'id="tradingStyleLangZh"' in html
-    assert "let tradingStyleLanguage = 'en';" in html
-    assert "function applyTradingStyleLanguageUI()" in html
-    assert "language=${encodeURIComponent(tradingStyleLanguage)}" in html
 
 
-def test_trading_style_csv_export_ui_is_enabled():
-    html = _load_stats_template()
-    assert 'id="exportStyleCsvBtn"' in html
-    assert 'id="tradingStylePromptPreview"' not in html
-    assert "function downloadTradingStyleCsv()" in html
-    assert "/api/stats/trading-style.csv?language=${encodeURIComponent(tradingStyleLanguage)}" in html
-    assert "link.download = 'bitcoin-purchases.csv';" in html
-    assert "trading-style-analysis.csv" not in html
-    assert "await fetch(url)" in html
-    assert "if (!response.ok)" in html
-    assert "URL.createObjectURL(blob)" in html
-    assert "window.location.href = url" not in html
 
 
 def test_distribution_and_percentile_label_browser_cache_as_stale_data():
@@ -133,11 +114,6 @@ def test_update_charts_moved_to_diagnostics():
     assert "Force Refresh Data" not in html
 
 
-def test_trading_style_uses_rule_data_only_without_ai_call():
-    html = _load_stats_template()
-    assert "/api/stats/trading-style?language=${encodeURIComponent(tradingStyleLanguage)}" in html
-    assert "include_ai" not in html
-    assert "const cacheKey = `stats_trading_style_${tradingStyleLanguage}`;" in html
 
 
 def test_stats_page_uses_reference_dashboard_layout_without_visible_title_block():
@@ -153,7 +129,6 @@ def test_stats_page_uses_reference_dashboard_layout_without_visible_title_block(
     # Value, cost and P&L; fees and the fill count moved into question 4
     assert html.count('stats-metric-card dashboard-panel') == 3
     assert 'class="stats-analytics-grid"' in html
-    assert 'class="trading-style-list"' in html
 
 
 def test_stats_refresh_control_lives_in_header():
@@ -192,7 +167,7 @@ def test_insights_asks_four_questions_each_with_its_evidence_one_click_away():
         assert question in card
         assert 'class="insight-headline"' in card
         assert '<details class="insight-evidence">' in card
-        assert "<summary>Show how this is worked out</summary>" in card
+        assert '<summary data-zh="看看是怎么算的">Show how this is worked out</summary>' in card
         # The yes/no answer is spelled out, not left to the colour of the edge
         assert 'class="insight-verdict"' in card
 
@@ -214,13 +189,11 @@ def test_insights_valuation_shows_where_the_money_and_the_days_fell():
     assert re.search(r"#[0-9a-fA-F]{3,6}\b", render) is None
 
 
-def test_insights_questions_come_before_rank_and_old_rules():
+def test_insights_questions_come_before_rank():
     html = _load_stats_template()
 
     assert html.index('id="insightTiming"') < html.index('class="stats-rank-hero dashboard-panel"')
     assert html.index('id="insightCosts"') < html.index('class="stats-analytics-grid"')
-    older = _between(html, '<details class="stats-older-rules">', "</details>\n        <div class=\"stats-footer-version\">")
-    assert '<div class="dashboard-panel stats-trading-panel">' in older
 
 
 def test_insights_fee_totals_live_in_the_costs_question():
@@ -273,7 +246,7 @@ def test_stats_mobile_layout_keeps_metrics_dense_before_charts():
 def test_distribution_table_has_rank_column_and_bar_renderer():
     html = _load_stats_template()
 
-    assert "<th>Your Rank</th>" in html
+    assert '<th data-zh="你的位置">Your Rank</th>' in html
     assert "colspan=\"3\"" in html
     assert "function percentileRankBarWidth(percentile)" in html
     assert 'class="rank-bar"' in html
@@ -290,27 +263,8 @@ def test_distribution_header_does_not_show_app_version_badge():
     assert 'class="stats-footer-version"' in html
 
 
-def test_trading_style_uses_row_based_layout():
-    html = _load_stats_template()
-
-    assert 'class="trading-style-row"' in html
-    assert 'class="trading-style-row-icon"' in html
-    assert 'class="trading-style-row-label" id="tradingStyleLabelTags"' in html
-    assert 'class="trading-style-row-content" id="tradingStyleStats"' in html
 
 
-def test_trading_style_status_is_aligned_under_header_title():
-    html = _load_stats_template()
-
-    header_start = html.index('<div class="dashboard-panel stats-trading-panel">')
-    body_start = html.index('<div class="card-body">', header_start)
-    header_html = html[header_start:body_start]
-    body_html = html[body_start:html.index('<div class="trading-style-list">', body_start)]
-
-    assert 'class="trading-style-heading"' in header_html
-    assert 'id="tradingStyleTitle"' in header_html
-    assert 'id="tradingStyleStatus"' in header_html
-    assert 'id="tradingStyleStatus"' not in body_html
 
 
 def test_stats_uses_only_inline_version_badge_to_avoid_fixed_overlap():
@@ -331,9 +285,59 @@ def test_distribution_current_row_highlight_is_reapplied_after_percentile_loads(
 
 
 
-def test_insights_dates_stay_english_on_a_phone_set_to_another_language():
+def test_insights_dates_follow_the_page_language_not_the_phone():
     # A zh-CN phone turned "Nov 1, 2025" into "2025年11月1日" inside an English sentence
     html = _load_stats_template()
 
     assert "toLocaleDateString(undefined" not in html
     assert "toLocaleDateString()" not in html
+    assert "toLocaleString()" not in html
+    # A German-region phone wrote dollar amounts as "$12.345,67"
+    assert "toLocaleString(undefined" not in html
+    assert "toLocaleDateString(dateLocale()" in html
+
+
+def test_old_trading_style_analysis_is_gone_but_the_buys_export_stays():
+    html = _load_stats_template()
+
+    for gone in ("stats-older-rules", "stats-trading-panel", "tradingStyle", "/api/stats/trading-style?"):
+        assert gone not in html
+    assert 'href="/api/stats/trading-style.csv"' in html
+
+
+def test_insights_window_toggle_answers_the_tap_at_once():
+    # On a phone the pressed state waited for the fetch and for charts hidden in closed panels
+    html = _load_stats_template()
+    handler = _between(html, "#insightWindowOptions [data-window]').forEach", "});\n            });")
+
+    assert handler.index("renderWindowButtons()") < handler.index("loadInsights(")
+    assert "prefetchInsights(" in html
+    charts = _between(html, "function renderInsightCharts()", "function updateInsightsUI(data)")
+    assert "isOpen(" in charts
+    assert "addEventListener('toggle'" in html
+
+
+def test_insights_language_switch_is_remembered():
+    header = _load_shared_header_template()
+    stats_branch = _between(header, "{% elif active_page == 'stats' %}", "{% endif %}")
+    assert 'id="langToggleBtn"' in stats_branch
+
+    html = _load_stats_template()
+    assert "localStorage.getItem(LANG_STORAGE_KEY)" in html
+    assert "localStorage.setItem(LANG_STORAGE_KEY" in html
+    assert "const LANG_STORAGE_KEY = 'dca_lang';" in html
+    assert "IV.setLang(" in html
+    assert "document.documentElement.lang" in html
+    assert "data-zh=" in html
+
+
+
+def test_insights_tables_stay_readable_on_a_phone_in_both_languages():
+    html = _load_stats_template()
+
+    # "2026年9月26日" broke one character per line; "Sep 26, 2026" over three lines
+    assert "month: pageLang === 'zh' ? 'numeric' : 'short'" in html
+    assert ".insight-table th { word-break: keep-all; }" in html
+    assert ".insight-scroll .insight-table :is(th, td) { white-space: nowrap; }" in html
+    # "前 86.76%" must not wrap after 前
+    assert "'前\\u00a0'" in html
