@@ -119,18 +119,15 @@ def test_distribution_and_percentile_label_static_fallback_data():
     assert "meta.data_status === 'static'" in html
 
 
-def test_update_charts_button_is_admin_only_and_does_not_show_raw_logs():
+def test_update_charts_moved_to_diagnostics():
+    # It rebuilds every chart and the market data, not just Insights,
+    # so it lives on the Diagnostics page (test_admin_data_sources.py).
     html = _load_stats_template()
-    assert "{% if user and user.is_admin %}" in html
-    assert 'id="regenerateStaticBtn"' in html
-    assert "const regenerateStaticBtn = document.getElementById('regenerateStaticBtn');" in html
-    assert "if (regenerateStaticBtn)" in html
-    assert "statusData.log_tail" not in html
-    assert "stderr_preview" not in html
-    assert "stdout_preview" not in html
-    assert "shortDetails" not in html
-    assert "Check logs:" not in html
-    assert "Update Charts failed. Please ask an admin to check server logs." in html
+    assert "regenerateStaticBtn" not in html
+    assert "/api/static/regenerate" not in html
+    assert "Update Charts" not in html
+    assert "stats-actions-row" not in html
+    assert "Force Refresh Data" not in html
 
 
 def test_trading_style_uses_rule_data_only_without_ai_call():
@@ -145,7 +142,6 @@ def test_stats_page_uses_reference_dashboard_layout_without_visible_title_block(
 
     assert '<div class="page-title-block' not in html
     assert '<h1>Stats & Analytics</h1>' not in html
-    assert 'class="stats-actions-row"' in html
     assert 'class="stats-rank-hero dashboard-panel"' in html
     # No decorative watermark or made-up sparklines: every mark on Insights is data.
     assert 'class="stats-rank-watermark"' not in html
@@ -157,15 +153,10 @@ def test_stats_page_uses_reference_dashboard_layout_without_visible_title_block(
     assert 'class="trading-style-list"' in html
 
 
-def test_stats_refresh_control_lives_in_header_not_actions_row():
+def test_stats_refresh_control_lives_in_header():
     html = _load_stats_template()
     header = _load_shared_header_template()
-    actions_start = html.index('<div class="stats-actions-row">')
-    actions_end = html.index('</div>', actions_start)
-    actions_html = html[actions_start:actions_end]
 
-    assert 'id="refreshStatsBtn"' not in actions_html
-    assert "Force Refresh Data" not in actions_html
     assert 'id="refreshStatsBtn"' in header
     assert "Refresh analytics" in header
     assert "document.getElementById('refreshStatsBtn').addEventListener" not in html
@@ -248,8 +239,6 @@ def test_stats_mobile_layout_keeps_metrics_dense_before_charts():
     html = _load_stats_template()
     mobile_css = html.split("@media (max-width: 575px)", 1)[1]
 
-    assert ".stats-actions-row {" in mobile_css
-    assert "margin: 0 0 10px;" in mobile_css
     assert ".stats-metrics-grid {" in mobile_css
     assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in mobile_css
     assert "grid-template-columns: 1fr;" not in mobile_css
@@ -257,17 +246,6 @@ def test_stats_mobile_layout_keeps_metrics_dense_before_charts():
     assert ".stats-metric-card {" in mobile_css
     assert "min-height: 96px;" in mobile_css
     assert "padding: 12px;" in mobile_css
-
-
-def test_stats_mobile_action_buttons_keep_readable_labels():
-    html = _load_stats_template()
-    mobile_css = html.split("@media (max-width: 575px)", 1)[1]
-
-    assert ".stats-actions-row .btn {" in mobile_css
-    assert "min-height: 36px;" in mobile_css
-    assert ".stats-actions-row .btn-text {" not in mobile_css
-    assert "Force Refresh Data" not in html
-    assert "Update Charts</span>" in html
 
 
 def test_distribution_table_has_rank_column_and_bar_renderer():

@@ -146,7 +146,7 @@ function calculateDistance(ratio) {
 ### "Failed to load historical data"
 
 - Ensure `data/btc_metrics.csv` exists
-- Run `python main.py` or use SatsFlow's Update Charts button to generate data
+- Run `python main.py` or use "Update charts and data" on SatsFlow's Diagnostics page to generate data
 - Check file paths in `CONFIG` object
 
 ### "Failed to fetch price from all sources"
@@ -157,13 +157,13 @@ function calculateDistance(ratio) {
 ### "Trend parameters not found"
 
 - Ensure `data/btc_metadata.json` exists
-- Run `python main.py` or use SatsFlow's Update Charts button to generate metadata
+- Run `python main.py` or use "Update charts and data" on SatsFlow's Diagnostics page to generate metadata
 - Check that `trend_a` and `trend_b` exist in JSON
 
 ### Charts not loading
 
 - Ensure charts are in the correct path: `../charts/`
-- Run `python main.py` or use SatsFlow's Update Charts button to generate charts
+- Run `python main.py` or use "Update charts and data" on SatsFlow's Diagnostics page to generate charts
 - Charts link opens in a new tab
 
 ## Performance

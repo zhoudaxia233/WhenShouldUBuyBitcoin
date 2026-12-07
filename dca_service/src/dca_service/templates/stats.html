@@ -23,12 +23,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
     <style>
         .stats-page .card { margin-bottom: 0; }
-        .stats-actions-row {
-            display: flex;
-            justify-content: flex-end;
-            gap: 0.75rem;
-            margin: 4px 0 24px;
-        }
         .stats-rank-hero {
             position: relative;
             overflow: hidden;
@@ -518,17 +512,6 @@
             
         }
         @media (max-width: 575px) {
-            .stats-actions-row {
-                justify-content: stretch;
-                gap: 8px;
-                margin: 0 0 10px;
-            }
-            .stats-actions-row .btn {
-                flex: 1 1 auto;
-                min-height: 36px;
-                padding: 0.4rem 0.55rem;
-                font-size: 0.78rem;
-            }
             .stats-rank-hero {
                 min-height: 0;
                 padding: 0.85rem;
@@ -648,13 +631,6 @@
         {% include "_shared_header.html" %}
 
         <h1 class="visually-hidden">Insights</h1>
-        {% if user and user.is_admin %}
-        <div class="stats-actions-row">
-            <button id="regenerateStaticBtn" class="btn btn-outline-success text-nowrap" title="Regenerate static files (charts, data)">
-                <i class="bi bi-bar-chart-line"></i> <span class="btn-text">Update Charts</span>
-            </button>
-        </div>
-        {% endif %}
 
         <!-- Where you stand -->
         <div class="stats-metrics-grid">
@@ -2132,76 +2108,6 @@
                     await downloadTradingStyleCsv();
                 });
             }
-            
-            {% if user and user.is_admin %}
-            // Regenerate Static Files Button Handler
-            const regenerateStaticBtn = document.getElementById('regenerateStaticBtn');
-            if (regenerateStaticBtn) {
-            regenerateStaticBtn.addEventListener('click', async (event) => {
-                event.preventDefault(); // Prevent any default behavior
-                
-                const btn = regenerateStaticBtn;
-                const originalText = btn.innerHTML;
-                btn.disabled = true;
-                btn.innerHTML = '📊 Updating...';
-                
-                try {
-                    const response = await fetch('/api/static/regenerate', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' }
-                    });
-                    const data = await response.json();
-                    
-                    if (data.success) {
-                        notyf.success(data.message || 'Static files are being regenerated');
-
-                        // Poll task status so user can see completion/failure.
-                        const maxPolls = 60; // ~5 minutes at 5s interval
-                        let seenCompletion = false;
-                        for (let i = 0; i < maxPolls; i++) {
-                            await new Promise(resolve => setTimeout(resolve, 5000));
-                            const statusResp = await fetch('/api/static/regenerate/status');
-                            const statusData = await statusResp.json();
-
-                            if (statusData.running) {
-                                continue;
-                            }
-
-                            if (statusData.completed) {
-                                seenCompletion = true;
-                                if (statusData.success) {
-                                    notyf.success('Update Charts finished successfully. Refreshing stats...');
-                                    await Promise.all([
-                                        loadPercentile(true),
-                                        loadDistribution(true),
-                                        loadFees(true),
-                                        loadWalletBalance(true),
-                                        loadChart(true),
-                                        loadInsights(true)
-                                    ]);
-                                } else {
-                                    console.error('Update Charts failed.');
-                                    notyf.error('Update Charts failed. Please ask an admin to check server logs.');
-                                }
-                                break;
-                            }
-                        }
-                        if (!seenCompletion) {
-                            notyf.error('Update Charts timed out after 5 minutes. Please check server logs and try again.');
-                        }
-                    } else {
-                        notyf.error(data.error || 'Failed to trigger static file generation');
-                    }
-                } catch (error) {
-                    console.error('Error:', error);
-                    notyf.error('Failed to trigger static file generation');
-                } finally {
-                    btn.disabled = false;
-                    btn.innerHTML = originalText;
-                }
-            });
-            }
-            {% endif %}
         });
     </script>
 </body>

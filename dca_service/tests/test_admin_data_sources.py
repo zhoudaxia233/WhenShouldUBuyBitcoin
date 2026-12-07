@@ -352,3 +352,33 @@ def test_admin_data_sources_page_has_price_data_section(client: TestClient):
     assert response.status_code == 200
     assert 'id="priceDataDiagnostics"' in response.text
     assert 'id="priceDataStatus"' in response.text
+
+
+def _section(html: str, heading: str) -> str:
+    start = html.rindex("<section", 0, html.index(heading))
+    return html[start:html.index("</section>", start)]
+
+
+def test_update_charts_lives_in_the_price_data_card(client: TestClient):
+    html = client.get("/admin/data-sources").text
+    price_data = _section(html, "<h2 class=\"h5 mb-1\">Price data</h2>")
+
+    assert 'id="regenerateStaticBtn"' in price_data
+    assert "Update charts and data" in price_data
+    # Says what it does before it is pressed
+    assert "same as the daily 00:30 UTC run" in price_data
+    assert 'id="regenerateStaticStatus"' in price_data
+
+
+def test_update_charts_reports_progress_without_raw_logs_and_reloads(client: TestClient):
+    html = client.get("/admin/data-sources").text
+    handler = html[html.index("async function regenerateStatic()") :]
+    handler = handler[: handler.index("document.addEventListener('DOMContentLoaded'")]
+
+    assert "fetch('/api/static/regenerate', {" in handler
+    assert "fetch('/api/static/regenerate/status')" in handler
+    assert "await loadDiagnostics();" in handler
+    assert "Update failed. The static generation log below says why." in handler
+    assert "statusData.log_tail" not in handler
+    assert "stderr_preview" not in handler
+    assert "document.getElementById('regenerateStaticBtn')?.addEventListener('click', regenerateStatic);" in html

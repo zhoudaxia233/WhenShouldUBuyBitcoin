@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" integrity="sha384-QuGBSgV5Im3DzL2z+8Ko9/hqNy/N0O7zwvXAtfd1MvPKWa/UbeLV65cfm4BV5Wgq" crossorigin="anonymous">
     <link rel="stylesheet" href="{{ asset_url('app.css') }}">
     <style>
+        #regenerateStaticStatus:empty { display: none; }
         body {
             padding-top: 20px;
             background-color: var(--bs-body-bg);
@@ -117,11 +118,18 @@
         </section>
 
         <section class="card dashboard-panel mb-4">
-            <div class="card-header dashboard-panel-header">
-                <h2 class="h5 mb-1">Price data</h2>
-                <p class="small mb-0" id="priceDataStatus">Loading...</p>
+            <div class="card-header dashboard-panel-header d-flex flex-column flex-md-row justify-content-between gap-2">
+                <div>
+                    <h2 class="h5 mb-1">Price data</h2>
+                    <p class="small mb-0" id="priceDataStatus">Loading...</p>
+                </div>
+                <div class="flex-shrink-0">
+                    <button id="regenerateStaticBtn" class="btn btn-outline-secondary btn-sm" type="button">Update charts and data</button>
+                </div>
             </div>
             <div class="card-body">
+                <p class="small text-muted mb-3">Update charts and data fetches prices and on-chain data again and rebuilds every chart, the same as the daily 00:30 UTC run. It takes a few minutes; the static generation log below shows its progress.</p>
+                <p class="small mb-3" id="regenerateStaticStatus" aria-live="polite"></p>
                 <dl class="diagnostics-grid mb-0" id="priceDataDiagnostics"></dl>
             </div>
         </section>
@@ -368,6 +376,53 @@
             }
         }
 
+        // Runs main.py on the server, as the daily scheduler does, and waits up to 5 minutes for it.
+        async function regenerateStatic() {
+            const btn = document.getElementById('regenerateStaticBtn');
+            const status = document.getElementById('regenerateStaticStatus');
+            const original = btn.textContent;
+            const show = (text, tone) => {
+                status.textContent = text;
+                status.className = `small mb-3 ${tone}`;
+            };
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+            show('Starting the update...', 'text-muted');
+            try {
+                const response = await fetch('/api/static/regenerate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                if (!response.ok || !data.success) {
+                    show('The update could not start. The service log below says why.', 'text-danger');
+                    return;
+                }
+                show('Updating: fetching data and rebuilding the charts. This takes a few minutes.', 'text-muted');
+                const maxPolls = 60; // ~5 minutes at 5s interval
+                for (let i = 0; i < maxPolls; i++) {
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                    const statusResp = await fetch('/api/static/regenerate/status');
+                    const statusData = await statusResp.json();
+                    if (statusData.running || !statusData.completed) continue;
+                    await loadDiagnostics();
+                    if (statusData.success) {
+                        show('Update finished: data and charts are rebuilt.', 'text-success');
+                    } else {
+                        show('Update failed. The static generation log below says why.', 'text-danger');
+                    }
+                    return;
+                }
+                await loadDiagnostics();
+                show('Still running after 5 minutes. Reload this page later; the static generation log shows how far it got.', 'text-warning-emphasis');
+            } catch (error) {
+                show('Could not reach the server. Reload the page to see whether the update ran.', 'text-danger');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = original;
+            }
+        }
+
         async function copyReport() {
             if (!latestDiagnosticsReport) {
                 await loadDiagnostics();
@@ -398,6 +453,7 @@
             });
             document.getElementById('refreshBitinfochartsBtn')?.addEventListener('click', refreshNow);
             document.getElementById('copyDiagnosticsBtn')?.addEventListener('click', copyReport);
+            document.getElementById('regenerateStaticBtn')?.addEventListener('click', regenerateStatic);
             loadDiagnostics();
         });
     </script>
