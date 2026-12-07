@@ -2,8 +2,9 @@
  * Headline sentences for the Insights page's four questions.
  *
  * Each function takes a block of /api/stats/insights and returns
- * { text, tone, detail }: one plain sentence, a tone that colours it
- * ("good", "bad" or "neutral") and an optional second sentence.
+ * { text, tone, detail }: one plain sentence, a tone and an optional second
+ * sentence. The tone answers the card's yes-or-no question: "good" (yes),
+ * "bad" (no), "same" (too close to call) or "neutral" (nothing to compare).
  *
  * Classic script: in the browser it defines window.InsightsView; under tests
  * it exports the same helpers through a CommonJS-style module object.
@@ -21,7 +22,7 @@
     var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     // Gaps smaller than these read as "about the same"
     var SAME_COST_PCT = 0.5;
-    var SAME_SHARE_POINTS = 5;
+    var SAME_READING_PCT = 5;
     var SAME_DISCOUNT_POINTS = 1;
     // A month the window covers for fewer days than this is left out of the month headline
     var MIN_MONTH_DAYS = 15;
@@ -71,7 +72,7 @@
         var diff = timing.cost_diff_pct;
         var rest = " per bitcoin than buying the same money every day.";
         if (Math.abs(diff) < SAME_COST_PCT) {
-            return { text: "You paid about the same per bitcoin as buying the same money every day.", tone: "neutral", detail: "" };
+            return { text: "You paid about the same per bitcoin as buying the same money every day.", tone: "same", detail: "" };
         }
         var more = diff > 0;
         var detail = "";
@@ -86,19 +87,37 @@
         };
     }
 
+    function reading(value) {
+        return Math.abs(value) >= 10 ? String(Math.round(value)) : value.toFixed(2);
+    }
+
+    // Every metric here reads lower when bitcoin is cheaper.
     function valuationHeadline(metric) {
         if (!metric || !metric.available) return unavailable(metric);
-        var yours = metric.cheap.your_usd_share;
-        var market = metric.cheap.market_day_share;
-        var points = (yours - market) * 100;
-        var start = share(yours) + " of your money went in when " + metric.cheap.label + ", ";
-        if (Math.abs(points) < SAME_SHARE_POINTS) {
-            return { text: start + "about the same as the " + share(market) + " of days that were like that.", tone: "neutral", detail: "" };
+        var yours = metric.your_avg;
+        var days = metric.market_avg;
+        if (!isNumber(yours) || !isNumber(days) || days <= 0) {
+            return { text: "Not enough " + metric.label + " readings to compare.", tone: "neutral", detail: "" };
         }
-        if (points > 0) {
-            return { text: start + "more than the " + share(market) + " of days that were like that.", tone: "good", detail: "" };
+        var detail = "Average " + metric.label + ": " + reading(yours) + " for your money, " + reading(days) +
+            " for the average day. Lower is cheaper.";
+        var gapPct = (yours - days) / days * 100;
+        if (Math.abs(gapPct) < SAME_READING_PCT) {
+            return { text: "Your money went in about as cheaply as buying on any day.", tone: "same", detail: detail };
         }
-        return { text: start + "though " + share(market) + " of the days were like that.", tone: "bad", detail: "" };
+        if (gapPct < 0) {
+            return { text: "More of your money went in on the cheaper days.", tone: "good", detail: detail };
+        }
+        return { text: "More of your money went in on the dearer days.", tone: "bad", detail: detail };
+    }
+
+    function valuationCheapShare(metric) {
+        return share(metric.cheap.your_usd_share) + " of your money went in then, against " +
+            share(metric.cheap.market_day_share) + " of the days.";
+    }
+
+    function verdictLabel(tone) {
+        return { good: "Yes", bad: "No", same: "About the same" }[tone] || "";
     }
 
     function monthlyHeadline(months) {
@@ -131,7 +150,7 @@
             return {
                 text: "Your own buys paid " + discount(own.vs_30d_avg_pct) + " the 30 days before them; scheduled buys paid " +
                     discount(scheduled.vs_30d_avg_pct) + ".",
-                tone: Math.abs(gap) < SAME_DISCOUNT_POINTS ? "neutral" : (gap < 0 ? "good" : "bad"),
+                tone: Math.abs(gap) < SAME_DISCOUNT_POINTS ? "same" : (gap < 0 ? "good" : "bad"),
                 detail: ""
             };
         }
@@ -173,6 +192,8 @@
     return {
         timingHeadline: timingHeadline,
         valuationHeadline: valuationHeadline,
+        valuationCheapShare: valuationCheapShare,
+        verdictLabel: verdictLabel,
         monthlyHeadline: monthlyHeadline,
         ownBuysHeadline: ownBuysHeadline,
         costsHeadline: costsHeadline,

@@ -37,7 +37,7 @@ describe("timing headline", () => {
 
     it("calls a gap under half a percent the same", () => {
         const h = view.timingHeadline({ ...base, cost_diff_pct: 0.3 });
-        expect(h.tone).toBe("neutral");
+        expect(h.tone).toBe("same");
         expect(h.text).toBe("You paid about the same per bitcoin as buying the same money every day.");
     });
 
@@ -48,28 +48,70 @@ describe("timing headline", () => {
 });
 
 describe("valuation headline", () => {
+    // Every metric here reads lower when bitcoin is cheaper
     const metric = {
         available: true,
         label: "AHR999",
+        your_avg: 0.52,
+        market_avg: 0.58,
         cheap: { label: "AHR999 was below 0.6", your_usd_share: 0.53, market_day_share: 0.75 },
     };
 
-    it("compares your money with the market's days", () => {
+    it("says yes when the money-weighted reading is lower than the average day's", () => {
         const h = view.valuationHeadline(metric);
-        expect(h.text).toBe("53% of your money went in when AHR999 was below 0.6, though 75% of the days were like that.");
-        expect(h.tone).toBe("bad");
-    });
-
-    it("praises leaning into cheap days", () => {
-        const h = view.valuationHeadline({ ...metric, cheap: { ...metric.cheap, your_usd_share: 0.9 } });
-        expect(h.text).toBe("90% of your money went in when AHR999 was below 0.6, more than the 75% of days that were like that.");
         expect(h.tone).toBe("good");
+        expect(h.text).toBe("More of your money went in on the cheaper days.");
+        expect(h.detail).toBe("Average AHR999: 0.52 for your money, 0.58 for the average day. Lower is cheaper.");
     });
 
-    it("says when it matches the market", () => {
-        const h = view.valuationHeadline({ ...metric, cheap: { ...metric.cheap, your_usd_share: 0.77 } });
-        expect(h.text).toBe("77% of your money went in when AHR999 was below 0.6, about the same as the 75% of days that were like that.");
-        expect(h.tone).toBe("neutral");
+    it("says no when it is higher", () => {
+        const h = view.valuationHeadline({ ...metric, your_avg: 0.63 });
+        expect(h.tone).toBe("bad");
+        expect(h.text).toBe("More of your money went in on the dearer days.");
+    });
+
+    it("calls a gap under 5% of the average day the same", () => {
+        const h = view.valuationHeadline({ ...metric, your_avg: 0.56 });
+        expect(h.tone).toBe("same");
+        expect(h.text).toBe("Your money went in about as cheaply as buying on any day.");
+    });
+
+    it("still compares when every day was cheap", () => {
+        // The case that read as a non-answer: 100% of the money against 100% of the days
+        const h = view.valuationHeadline({
+            ...metric,
+            label: "MVRV",
+            your_avg: 1.08,
+            market_avg: 1.24,
+            cheap: { label: "MVRV was below 1.5", your_usd_share: 1, market_day_share: 1 },
+        });
+        expect(h.tone).toBe("good");
+        expect(view.valuationCheapShare({ cheap: { your_usd_share: 1, market_day_share: 1 } }))
+            .toBe("100% of your money went in then, against 100% of the days.");
+    });
+
+    it("rounds Fear & Greed to whole points", () => {
+        const h = view.valuationHeadline({
+            ...metric,
+            label: "Fear & Greed",
+            your_avg: 31.4,
+            market_avg: 42.8,
+            cheap: { label: "Fear & Greed read fear or extreme fear", your_usd_share: 0.6, market_day_share: 0.4 },
+        });
+        expect(h.detail).toBe("Average Fear & Greed: 31 for your money, 43 for the average day. Lower is cheaper.");
+    });
+});
+
+describe("verdict label", () => {
+    it("answers the question in a word", () => {
+        expect(view.verdictLabel("good")).toBe("Yes");
+        expect(view.verdictLabel("bad")).toBe("No");
+        expect(view.verdictLabel("same")).toBe("About the same");
+    });
+
+    it("says nothing when there is nothing to compare", () => {
+        expect(view.verdictLabel("neutral")).toBe("");
+        expect(view.verdictLabel(undefined)).toBe("");
     });
 });
 
@@ -117,6 +159,14 @@ describe("own buys headline", () => {
         ]);
         expect(h.text).toBe("Your own buys paid 4.1% above the 30 days before them; scheduled buys paid 2.6% below.");
         expect(h.tone).toBe("bad");
+    });
+
+    it("calls a gap under one point the same", () => {
+        const h = view.ownBuysHeadline([
+            { key: "scheduled", count: 40, vs_30d_avg_pct: -2.6 },
+            { key: "own", count: 12, vs_30d_avg_pct: -3.1 },
+        ]);
+        expect(h.tone).toBe("same");
     });
 
     it("speaks of one group when the other has no buys", () => {
