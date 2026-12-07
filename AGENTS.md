@@ -28,8 +28,9 @@ than speed or agreement.
 - Pages under `docs/charts/` and `docs/data/` are generated on the server and
   kept across deploys (`update.sh` restores them). A fix to their template or
   generator (for example `bottom_signals.html.j2`) shows only after the next
-  regeneration: the admin Regenerate button on the stats page, or the daily
-  00:30 UTC run. Say so when reporting the fix as done or merged.
+  regeneration: the admin "Update charts and data" button on the Diagnostics
+  page (`/admin/data-sources`), or the daily 00:30 UTC run. Say so when
+  reporting the fix as done or merged.
 - Put a feature on the page it belongs to, judged by what the owner sees (the
   nav label and page title), not by internal names or by which page already
   holds settings. A feature that fits no existing page gets its own page,
