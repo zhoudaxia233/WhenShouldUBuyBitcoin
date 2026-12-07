@@ -151,7 +151,8 @@ def test_stats_page_uses_reference_dashboard_layout_without_visible_title_block(
     assert 'class="stats-rank-watermark"' not in html
     assert "metric-sparkline" not in html
     assert 'class="stats-metrics-grid"' in html
-    assert html.count('stats-metric-card dashboard-panel') == 5
+    # Value, cost and P&L; fees and the fill count moved into question 4
+    assert html.count('stats-metric-card dashboard-panel') == 3
     assert 'class="stats-analytics-grid"' in html
     assert 'class="trading-style-list"' in html
 
@@ -170,15 +171,77 @@ def test_stats_refresh_control_lives_in_header_not_actions_row():
     assert "document.getElementById('refreshStatsBtn').addEventListener" not in html
 
 
-def test_stats_mobile_hides_transactions_metric_card():
+def test_stats_mobile_lets_the_last_metric_card_span_the_row():
     html = _load_stats_template()
     mobile_css = html.split("@media (max-width: 575px)", 1)[1]
 
-    assert 'class="stats-metric-card dashboard-panel stats-transaction-card"' in html
-    assert ".stats-transaction-card {" in mobile_css
-    assert "display: none;" in mobile_css[
-        mobile_css.index(".stats-transaction-card {") : mobile_css.index(".pnl-chart-wrap {")
-    ]
+    assert "stats-transaction-card" not in html
+    assert ".stats-metrics-grid > :last-child {" in mobile_css
+    assert "grid-column: 1 / -1;" in mobile_css
+
+
+def _between(html, start_marker, end_marker):
+    start = html.index(start_marker)
+    return html[start:html.index(end_marker, start)]
+
+
+def test_insights_asks_four_questions_each_with_its_evidence_one_click_away():
+    html = _load_stats_template()
+
+    for card_id, question in [
+        ("insightTiming", "Did your timing beat buying every day?"),
+        ("insightValuation", "Did your money go in when bitcoin was cheap?"),
+        ("insightOwnBuys", "Did your own buys beat the scheduled ones?"),
+        ("insightCosts", "What do fees cost you?"),
+    ]:
+        card = _between(html, f'id="{card_id}"', "</section>")
+        assert question in card
+        assert 'class="insight-headline"' in card
+        assert '<details class="insight-evidence">' in card
+        assert "<summary>Show how this is worked out</summary>" in card
+
+
+def test_insights_questions_come_before_rank_and_old_rules():
+    html = _load_stats_template()
+
+    assert html.index('id="insightTiming"') < html.index('class="stats-rank-hero dashboard-panel"')
+    assert html.index('id="insightCosts"') < html.index('class="stats-analytics-grid"')
+    older = _between(html, '<details class="stats-older-rules">', "</details>\n        <div class=\"stats-footer-version\">")
+    assert '<div class="dashboard-panel stats-trading-panel">' in older
+
+
+def test_insights_fee_totals_live_in_the_costs_question():
+    html = _load_stats_template()
+    costs = _between(html, 'id="insightCosts"', "</section>")
+
+    for element_id in ("totalFeesUSD", "totalFeesBTC", "transactionCount", "transactionCountSubtext"):
+        assert f'id="{element_id}"' in costs
+
+
+def test_insights_loads_the_headline_helpers_and_the_api():
+    html = _load_stats_template()
+
+    assert "<script src=\"{{ asset_url('insights_view.js') }}\"></script>" in html
+    assert "/api/stats/insights?window=${encodeURIComponent(insightWindow)}" in html
+    assert "const cacheKey = `stats_insights_${insightWindow}`;" in html
+    assert "loadInsights(true)" in html
+
+
+def test_insights_charts_take_colours_from_theme_tokens_and_redraw_on_theme_change():
+    html = _load_stats_template()
+    charts = _between(html, "function renderInsightCharts()", "function updateInsightsUI(data)")
+
+    assert "chartBase()" in charts
+    assert re.search(r"#[0-9a-fA-F]{3,6}\b", charts) is None
+    apply_theme = _between(html, "function applyTheme(theme)", "// Load Wealth Percentile")
+    assert "renderInsightCharts();" in apply_theme
+
+
+def test_insights_rank_card_says_it_counts_addresses():
+    html = _load_stats_template()
+    rank = _between(html, 'class="stats-rank-hero dashboard-panel"', 'class="stats-balance-badge"')
+
+    assert "counts addresses, not people" in rank
 
 
 def test_stats_mobile_layout_keeps_metrics_dense_before_charts():

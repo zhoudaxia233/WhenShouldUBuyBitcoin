@@ -83,7 +83,7 @@
         }
         .stats-metrics-grid {
             display: grid;
-            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 16px;
             margin-bottom: 28px;
         }
@@ -291,6 +291,220 @@
         .trading-style-row-content ul {
             padding-left: 1rem;
         }
+        /* The four questions */
+        .insight-window {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem 0.9rem;
+            margin: 0 0 14px;
+        }
+        .insight-window-label {
+            color: var(--dashboard-muted);
+            font-size: 0.88rem;
+        }
+        .insight-window-note {
+            flex-basis: 100%;
+            margin: 0;
+            color: var(--dashboard-muted);
+            font-size: 0.85rem;
+        }
+        .insight-window-note:empty { display: none; }
+        .insight-toggle {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding: 3px;
+            border: 1px solid var(--dashboard-border);
+            border-radius: 999px;
+            background: var(--dashboard-subtle-bg);
+        }
+        .insight-toggle-btn {
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: var(--dashboard-muted);
+            font-size: 0.84rem;
+            padding: 0.3rem 0.8rem;
+            cursor: pointer;
+        }
+        .insight-toggle-btn:hover { color: var(--dashboard-text); }
+        .insight-toggle-btn[aria-pressed="true"] {
+            background: var(--dashboard-card-bg-solid);
+            color: var(--dashboard-text);
+            box-shadow: var(--dashboard-shadow);
+            font-weight: 600;
+        }
+        .insight-toggle-btn:focus-visible { outline: none; box-shadow: var(--dashboard-focus); }
+        .insight-card {
+            border-radius: 10px;
+            border-left: 3px solid var(--dashboard-border-strong);
+            padding: 1.35rem 1.6rem 1.15rem;
+            margin-bottom: 16px;
+        }
+        .insight-card[data-tone="good"] { border-left-color: var(--dashboard-success); }
+        .insight-card[data-tone="bad"] { border-left-color: var(--dashboard-danger); }
+        .insight-question {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            margin: 0 0 0.7rem;
+            color: var(--dashboard-muted);
+            font-size: 0.82rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+        .insight-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: var(--dashboard-accent-soft);
+            color: var(--dashboard-text);
+            font-size: 0.74rem;
+        }
+        .insight-metric-toggle { margin-bottom: 0.75rem; }
+        .insight-headline {
+            margin: 0 0 0.35rem;
+            color: var(--dashboard-text);
+            font-size: clamp(1.08rem, 1.7vw, 1.3rem);
+            font-weight: 500;
+            line-height: 1.4;
+            max-width: 62rem;
+        }
+        .insight-detail {
+            margin: 0 0 0.35rem;
+            color: var(--dashboard-muted);
+            max-width: 62rem;
+        }
+        .insight-detail:empty { display: none; }
+        .insight-evidence { margin-top: 0.6rem; }
+        .insight-evidence > summary {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            color: var(--dashboard-text);
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-decoration: underline;
+            text-decoration-color: var(--dashboard-border-strong);
+            text-underline-offset: 3px;
+            cursor: pointer;
+            list-style: none;
+        }
+        .insight-evidence > summary::-webkit-details-marker { display: none; }
+        .insight-evidence > summary::after {
+            content: "›";
+            display: inline-block;
+            transition: transform 0.15s ease;
+            text-decoration: none;
+        }
+        .insight-evidence[open] > summary::after { transform: rotate(90deg); }
+        .insight-evidence > summary:hover { text-decoration-color: var(--dashboard-text); }
+        .insight-evidence > summary:focus-visible { outline: none; box-shadow: var(--dashboard-focus); border-radius: 4px; }
+        .insight-evidence-body { padding-top: 1rem; }
+        .insight-chart-wrap {
+            position: relative;
+            height: 300px;
+            margin-bottom: 1rem;
+        }
+        .insight-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem 1rem;
+            color: var(--dashboard-muted);
+            font-size: 0.8rem;
+            margin-bottom: 0.5rem;
+        }
+        .insight-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+        .insight-key { display: inline-block; width: 16px; height: 0; border-top: 2px solid; }
+        .insight-key-yours { border-color: var(--dashboard-btc); }
+        .insight-key-plain { border-color: var(--dashboard-text); border-top-style: dashed; }
+        .insight-key-price { border-color: var(--dashboard-faint); border-top-width: 1px; }
+        .insight-key-bar { height: 10px; border: 0; background: var(--dashboard-border-strong); }
+        .insight-table {
+            --bs-table-bg: transparent;
+            --bs-table-color: var(--dashboard-text);
+            --bs-table-border-color: var(--dashboard-border);
+            font-size: 0.88rem;
+        }
+        .insight-table th {
+            color: var(--dashboard-muted);
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .insight-table td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .insight-table .is-you td { font-weight: 600; }
+        .insight-good { color: var(--dashboard-success); }
+        .insight-bad { color: var(--dashboard-danger); }
+        .insight-share { display: flex; align-items: center; gap: 0.55rem; min-width: 150px; }
+        .insight-share-bar {
+            flex: 1 1 auto;
+            height: 6px;
+            border-radius: 999px;
+            background: var(--dashboard-subtle-bg);
+            overflow: hidden;
+        }
+        .insight-share-bar > span { display: block; height: 100%; border-radius: inherit; }
+        .insight-share-yours > span { background: var(--dashboard-btc); }
+        .insight-share-market > span { background: var(--dashboard-faint); }
+        .insight-share-value { width: 3.2rem; text-align: right; }
+        .insight-band-table td:first-child {
+            position: relative;
+            padding-left: 1.35rem;
+        }
+        .insight-band-table td:first-child::before {
+            content: "●";
+            position: absolute;
+            left: 0.4rem;
+            color: transparent;
+            font-size: 0.6rem;
+            line-height: 2.1rem;
+            top: 0;
+        }
+        .insight-band-table .insight-band-cheap td:first-child::before,
+        .insight-band-key-dot { color: var(--dashboard-success); }
+        .insight-band-key { margin: 0 0 0.6rem; }
+        .insight-subheading {
+            margin: 1.4rem 0 0.6rem;
+            color: var(--dashboard-text);
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+        .insight-scroll { max-height: 360px; overflow-y: auto; }
+        .insight-scroll thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: var(--dashboard-card-bg-solid);
+        }
+        .insight-method {
+            margin: 0.9rem 0 0;
+            color: var(--dashboard-muted);
+            font-size: 0.84rem;
+            max-width: 62rem;
+        }
+        .insight-section-title {
+            margin: 30px 0 14px;
+            color: var(--dashboard-text);
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+        .stats-rank-hero { min-height: 0; }
+        .stats-older-rules { margin-top: 8px; }
+        .stats-older-rules > summary {
+            color: var(--dashboard-muted);
+            font-size: 0.9rem;
+            cursor: pointer;
+            margin-bottom: 12px;
+        }
+        .stats-older-rules > summary:hover { color: var(--dashboard-text); }
         .stats-footer-version {
             display: flex;
             justify-content: flex-end;
@@ -298,9 +512,6 @@
         }
 
         @media (max-width: 991px) {
-            .stats-metrics-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
             .stats-analytics-grid {
                 grid-template-columns: 1fr;
             }
@@ -368,8 +579,41 @@
             .stats-metric-subtext {
                 font-size: 0.72rem;
             }
-            .stats-transaction-card {
+            .stats-metrics-grid > :last-child {
+                grid-column: 1 / -1;
+            }
+            .insight-card {
+                padding: 1rem 1rem 0.9rem;
+            }
+            .insight-chart-wrap {
+                height: 240px;
+            }
+            .insight-table th,
+            .insight-table td:first-child {
+                white-space: normal;
+            }
+            /* Keep the column that answers the question on screen */
+            .insight-table-timing :is(th, td):is(:nth-child(2), :nth-child(4)),
+            .insight-table-groups :is(th, td):is(:nth-child(2), :nth-child(4)),
+            .insight-table-costs :is(th, td):is(:nth-child(2), :nth-child(3)) {
                 display: none;
+            }
+            .insight-share {
+                min-width: 72px;
+                gap: 0.35rem;
+            }
+            .insight-share-value {
+                width: 2.3rem;
+            }
+            #insightWindowOptions {
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                border-radius: 12px;
+            }
+            #insightWindowOptions .insight-toggle-btn {
+                border-radius: 9px;
+                text-align: left;
             }
             .pnl-chart-wrap {
                 height: 340px;
@@ -412,18 +656,7 @@
         </div>
         {% endif %}
 
-        <!-- Wealth Percentile Section -->
-        <div class="stats-rank-hero dashboard-panel">
-            <div class="stats-rank-content">
-                <div class="stats-rank-kicker">Global Rank</div>
-                <div class="stats-rank-value text-break" id="percentileText">Loading...</div>
-                <p class="stats-rank-subtext" id="percentileSubtext">Calculating your global rank...</p>
-                <p class="stats-rank-meta mb-0" id="percentileCacheText">Fetching BitInfoCharts distribution data...</p>
-                <span class="stats-balance-badge"><span>Total Balance:</span><span id="totalBtc">--</span><span>BTC</span></span>
-            </div>
-        </div>
-
-        <!-- Summary Stats Row -->
+        <!-- Where you stand -->
         <div class="stats-metrics-grid">
             <div class="stats-metric-card dashboard-panel">
                 <div class="stats-metric-top">
@@ -449,21 +682,124 @@
                 <div class="stats-metric-value" id="pnlAmount">--</div>
                 <div class="stats-metric-subtext"><span id="pnlPercent">--</span></div>
             </div>
-            <div class="stats-metric-card dashboard-panel">
-                <div class="stats-metric-top">
-                    <span class="stats-metric-icon metric-warning-bg"><i class="bi bi-wallet2"></i></span>
-                    <span class="stats-metric-label">Total Fees</span>
-                </div>
-                <div class="stats-metric-value" id="totalFeesUSD">--</div>
-                <div class="stats-metric-subtext"><span id="totalFeesBTC">--</span> BTC</div>
+        </div>
+
+        <!-- The four questions -->
+        <div class="insight-window" id="insightWindow" role="group" aria-labelledby="insightWindowLabel">
+            <span class="insight-window-label" id="insightWindowLabel">Questions 1 and 2 count from</span>
+            <div class="insight-toggle" id="insightWindowOptions">
+                <button type="button" class="insight-toggle-btn" data-window="regular" aria-pressed="true">Regular buying began <span class="num" id="insightRegularStart">--</span></button>
+                <button type="button" class="insight-toggle-btn" data-window="all" aria-pressed="false">Your first buy <span class="num" id="insightFirstBuy">--</span></button>
             </div>
-            <div class="stats-metric-card dashboard-panel stats-transaction-card">
-                <div class="stats-metric-top">
-                    <span class="stats-metric-icon metric-purple-bg"><i class="bi bi-receipt"></i></span>
-                    <span class="stats-metric-label">Transactions</span>
+            <p class="insight-window-note" id="insightWindowNote"></p>
+        </div>
+
+        <section class="insight-card dashboard-panel" id="insightTiming" data-tone="neutral" aria-labelledby="timingQuestion">
+            <h2 class="insight-question" id="timingQuestion"><span class="insight-number">1</span>Did your timing beat buying every day?</h2>
+            <p class="insight-headline" id="timingHeadline">Loading…</p>
+            <p class="insight-detail" id="timingDetail"></p>
+            <details class="insight-evidence">
+                <summary>Show how this is worked out</summary>
+                <div class="insight-evidence-body">
+                    <div class="insight-legend" aria-hidden="true">
+                        <span><i class="insight-key insight-key-yours"></i>Your average cost</span>
+                        <span><i class="insight-key insight-key-plain"></i>Average cost buying every day</span>
+                        <span><i class="insight-key insight-key-price"></i>BTC price</span>
+                    </div>
+                    <div class="insight-chart-wrap"><canvas id="timingChart" role="img" aria-label="Your average cost and the average cost of buying every day, over time"></canvas></div>
+                    <div class="table-responsive">
+                        <table class="table insight-table insight-table-timing mb-0">
+                            <thead><tr><th>Way of buying</th><th>Buys</th><th>Avg cost</th><th>Bitcoin</th><th>Compared with you</th></tr></thead>
+                            <tbody id="timingTable"></tbody>
+                        </table>
+                    </div>
+                    <p class="insight-method" id="timingMethod"></p>
                 </div>
-                <div class="stats-metric-value metric-purple" id="transactionCount">--</div>
-                <div class="stats-metric-subtext" id="transactionCountSubtext">Tracked</div>
+            </details>
+        </section>
+
+        <section class="insight-card dashboard-panel" id="insightValuation" data-tone="neutral" aria-labelledby="valuationQuestion">
+            <h2 class="insight-question" id="valuationQuestion"><span class="insight-number">2</span>Did your money go in when bitcoin was cheap?</h2>
+            <div class="insight-toggle insight-metric-toggle" id="valuationMetricOptions" role="group" aria-label="Measure of cheap">
+                <button type="button" class="insight-toggle-btn" data-metric="ahr999" aria-pressed="true">AHR999</button>
+                <button type="button" class="insight-toggle-btn" data-metric="mvrv" aria-pressed="false">MVRV</button>
+                <button type="button" class="insight-toggle-btn" data-metric="fear_greed" aria-pressed="false">Fear &amp; Greed</button>
+            </div>
+            <p class="insight-headline" id="valuationHeadline">Loading…</p>
+            <p class="insight-detail" id="valuationMonthlyHeadline"></p>
+            <details class="insight-evidence">
+                <summary>Show how this is worked out</summary>
+                <div class="insight-evidence-body">
+                    <p class="insight-method insight-band-key"><span class="insight-band-key-dot" aria-hidden="true">●</span> counts as cheap: <span id="valuationCheapLabel">--</span>.</p>
+                    <div class="table-responsive">
+                        <table class="table insight-table insight-band-table mb-0">
+                            <thead><tr><th id="valuationBandHeader">AHR999</th><th>Your money</th><th>Days in the market</th></tr></thead>
+                            <tbody id="valuationTable"></tbody>
+                        </table>
+                    </div>
+                    <h3 class="insight-subheading">Money per month</h3>
+                    <div class="insight-legend" aria-hidden="true">
+                        <span><i class="insight-key insight-key-bar"></i>Money put in</span>
+                        <span><i class="insight-key insight-key-plain"></i>AHR999, monthly average (lower is cheaper)</span>
+                    </div>
+                    <div class="insight-chart-wrap"><canvas id="valuationMonthlyChart" role="img" aria-label="Money put in each month and that month's average AHR999"></canvas></div>
+                    <p class="insight-method" id="valuationMethod"></p>
+                </div>
+            </details>
+        </section>
+
+        <section class="insight-card dashboard-panel" id="insightOwnBuys" data-tone="neutral" aria-labelledby="ownBuysQuestion">
+            <h2 class="insight-question" id="ownBuysQuestion"><span class="insight-number">3</span>Did your own buys beat the scheduled ones?</h2>
+            <p class="insight-headline" id="ownBuysHeadline">Loading…</p>
+            <details class="insight-evidence">
+                <summary>Show how this is worked out</summary>
+                <div class="insight-evidence-body">
+                    <div class="table-responsive">
+                        <table class="table insight-table insight-table-groups mb-0">
+                            <thead><tr><th>Kind of buy</th><th>Buys</th><th>Put in</th><th>Avg cost</th><th>Against the 30 days before</th></tr></thead>
+                            <tbody id="ownBuysGroups"></tbody>
+                        </table>
+                    </div>
+                    <h3 class="insight-subheading">Each of your own buys, with what was known that day</h3>
+                    <div class="table-responsive insight-scroll">
+                        <table class="table insight-table mb-0">
+                            <thead><tr><th>Date</th><th>Where</th><th>Put in</th><th>Price</th><th>Against 30 days before</th><th>AHR999</th><th>MVRV</th><th>Fear &amp; Greed</th></tr></thead>
+                            <tbody id="ownBuysList"></tbody>
+                        </table>
+                    </div>
+                    <p class="insight-method">Each buy's price is compared with the average close of the 30 days before it, and the readings are those of the day before: both were known when you bought, so nothing here uses later prices. Scheduled buys are the ones the DCA bot made. Your own buys on Binance are extra buys and trades you placed yourself. Other exchanges are buys you added by hand.</p>
+                </div>
+            </details>
+        </section>
+
+        <section class="insight-card dashboard-panel" id="insightCosts" data-tone="neutral" aria-labelledby="costsQuestion">
+            <h2 class="insight-question" id="costsQuestion"><span class="insight-number">4</span>What do fees cost you?</h2>
+            <p class="insight-headline" id="costsHeadline">Loading…</p>
+            <p class="insight-detail" id="costsDetail"></p>
+            <details class="insight-evidence">
+                <summary>Show how this is worked out</summary>
+                <div class="insight-evidence-body">
+                    <div class="table-responsive">
+                        <table class="table insight-table insight-table-costs mb-0">
+                            <thead><tr><th>Where</th><th>Buys</th><th>Put in</th><th>Fees</th><th>Fee rate</th></tr></thead>
+                            <tbody id="costsTable"></tbody>
+                        </table>
+                    </div>
+                    <p class="insight-method">All fees: <span class="num" id="totalFeesUSD">--</span> (<span class="num" id="totalFeesBTC">--</span> BTC) over <span class="num" id="transactionCount">--</span> recorded fills · <span id="transactionCountSubtext">Tracked</span>. The fee rate is fees divided by the money put in. Binance fees paid in BTC are valued at the buy's price.</p>
+                </div>
+            </details>
+        </section>
+
+        <!-- Your holdings in context -->
+        <h2 class="insight-section-title">Your holdings in context</h2>
+        <div class="stats-rank-hero dashboard-panel">
+            <div class="stats-rank-content">
+                <div class="stats-rank-kicker">Global Rank</div>
+                <div class="stats-rank-value text-break" id="percentileText">Loading...</div>
+                <p class="stats-rank-subtext" id="percentileSubtext">Calculating your global rank...</p>
+                <p class="stats-rank-meta mb-0" id="percentileCacheText">Fetching BitInfoCharts distribution data...</p>
+                <p class="stats-rank-meta mb-0">BitInfoCharts counts addresses, not people: one exchange address holds coins for many people.</p>
+                <span class="stats-balance-badge"><span>Total Balance:</span><span id="totalBtc">--</span><span>BTC</span></span>
             </div>
         </div>
 
@@ -507,6 +843,8 @@
             </div>
         </div>
 
+        <details class="stats-older-rules">
+            <summary>Older trading style rules</summary>
         <div class="dashboard-panel stats-trading-panel">
             <div class="card-header dashboard-panel-header d-flex flex-wrap justify-content-between align-items-start gap-3">
                 <div class="trading-style-heading">
@@ -548,12 +886,14 @@
                 </div>
             </div>
         </div>
+        </details>
         <div class="stats-footer-version">
             <span class="version-badge position-static m-0">v{{ app_version }}{% if app_commit_sha %} ({{ app_commit_sha[:7] }}){% endif %}</span>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+    <script src="{{ asset_url('insights_view.js') }}"></script>
     <script src="https://cdn.jsdelivr.net/npm/notyf@3.10.0/notyf.min.js" integrity="sha384-uuNfwJfjOG2ukYi4eAB11/t3lP4Zjf75a3UhgkLzEpiX8JpJfacpG7Ye+0tiVMxT" crossorigin="anonymous"></script>
     <script>
         window.notyf = new Notyf({ duration: 3000, position: { x: 'right', y: 'top' } });
@@ -574,6 +914,7 @@
             document.documentElement.setAttribute('data-bs-theme', theme);
             localStorage.setItem(THEME_STORAGE_KEY, theme);
             updateThemeToggleButton(theme);
+            renderInsightCharts();
         }
 
         // Load Wealth Percentile
@@ -1369,6 +1710,332 @@
             }
         }
 
+
+        // The four questions
+        const INSIGHTS_TTL_MINUTES = 10;
+        let insightWindow = 'regular';
+        let insightMetric = 'ahr999';
+        let latestInsights = null;
+        let timingChartInstance = null;
+        let monthlyChartInstance = null;
+        const IV = window.InsightsView;
+
+        function themeToken(name) {
+            return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        }
+
+        function formatDay(iso) {
+            if (!iso) return '--';
+            const date = new Date(`${String(iso).slice(0, 10)}T00:00:00Z`);
+            return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+        }
+
+        function formatSignedPct(value, digits = 1) {
+            if (value === null || value === undefined || !Number.isFinite(Number(value))) return '--';
+            const n = Number(value);
+            return `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toFixed(digits)}%`;
+        }
+
+        function formatReading(value, digits) {
+            return value === null || value === undefined ? '--' : Number(value).toFixed(digits);
+        }
+
+        function setHeadline(cardId, headlineId, headline, detailId) {
+            const card = document.getElementById(cardId);
+            if (card) card.dataset.tone = headline?.tone || 'neutral';
+            setRequiredText(headlineId, headline?.text || '');
+            if (detailId) setRequiredText(detailId, headline?.detail || '');
+        }
+
+        function tableRow(cells, className) {
+            const tr = document.createElement('tr');
+            if (className) tr.className = className;
+            cells.forEach((cell) => {
+                const td = document.createElement('td');
+                if (cell instanceof Node) td.appendChild(cell);
+                else td.textContent = cell;
+                tr.appendChild(td);
+            });
+            return tr;
+        }
+
+        function toneSpan(text, tone) {
+            const span = document.createElement('span');
+            span.textContent = text;
+            if (tone) span.className = tone === 'good' ? 'insight-good' : tone === 'bad' ? 'insight-bad' : '';
+            return span;
+        }
+
+        function shareCell(share, kind) {
+            const wrap = document.createElement('div');
+            wrap.className = 'insight-share';
+            const bar = document.createElement('span');
+            bar.className = `insight-share-bar insight-share-${kind}`;
+            const fill = document.createElement('span');
+            fill.style.width = `${Math.max(0, Math.min(100, share * 100))}%`;
+            bar.appendChild(fill);
+            const value = document.createElement('span');
+            value.className = 'insight-share-value';
+            value.textContent = IV.share(share);
+            wrap.append(bar, value);
+            return wrap;
+        }
+
+        function emptyRow(tbody, columns, text) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = columns;
+            td.className = 'text-muted';
+            td.textContent = text;
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        }
+
+        function renderInsightWindow(timing) {
+            const options = document.getElementById('insightWindowOptions');
+            const label = document.getElementById('insightWindowLabel');
+            const note = document.getElementById('insightWindowNote');
+            options.querySelectorAll('[data-window]').forEach((btn) => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.window === insightWindow));
+            });
+            if (!timing?.available) {
+                options.hidden = true;
+                label.textContent = 'Questions 1 and 2 count from your first buy';
+                note.textContent = '';
+                return;
+            }
+            const w = timing.window;
+            setRequiredText('insightRegularStart', formatDay(w.regular_start));
+            setRequiredText('insightFirstBuy', formatDay(w.first_buy));
+            const oneStart = w.regular_start === w.first_buy;
+            options.hidden = oneStart;
+            label.textContent = oneStart
+                ? `Questions 1 and 2 count from your first buy, ${formatDay(w.first_buy)}`
+                : 'Questions 1 and 2 count from';
+            note.textContent = w.excluded_buys > 0
+                ? `Left out: ${w.excluded_buys} earlier buy${w.excluded_buys === 1 ? '' : 's'} (${IV.usd(w.excluded_usd)}) before a pause of more than 60 days.`
+                : '';
+        }
+
+        function renderTiming(timing) {
+            setHeadline('insightTiming', 'timingHeadline', IV.timingHeadline(timing), 'timingDetail');
+            const tbody = document.getElementById('timingTable');
+            tbody.innerHTML = '';
+            const method = document.getElementById('timingMethod');
+            if (!timing?.available) {
+                emptyRow(tbody, 5, timing?.message || 'Not available yet.');
+                method.textContent = '';
+                return;
+            }
+            tbody.appendChild(tableRow([
+                'What you did', String(timing.buys), IV.usd(timing.avg_cost_usd), IV.btc(timing.btc), '—'
+            ], 'is-you'));
+            timing.benchmarks.forEach((b) => {
+                const tone = Math.abs(b.cost_diff_pct) < 0.5 ? null : (b.cost_diff_pct > 0 ? 'bad' : 'good');
+                const words = Math.abs(b.cost_diff_pct) < 0.5
+                    ? 'about the same'
+                    : `${Math.abs(b.cost_diff_pct).toFixed(1)}% ${b.cost_diff_pct > 0 ? 'more' : 'less'}`;
+                tbody.appendChild(tableRow([
+                    b.label, String(b.buys), IV.usd(b.avg_cost_usd), IV.btc(b.btc), toneSpan(words, tone)
+                ]));
+            });
+            const w = timing.window;
+            method.textContent = `All rows spend the same ${IV.usd(timing.invested_usd)} that you put in from ${formatDay(w.start)} to ${formatDay(w.end)}. ` +
+                `"Every day" splits it evenly over the ${w.days} days, at each day's close; "once a week" over every seventh day; "all on the first day" buys at ${formatDay(w.start)}'s close. ` +
+                `Prices run to ${formatDay(w.prices_through)}. Fees are left out of every row: question 4 covers them. ETP holdings are not single buys, so they are left out too.`;
+        }
+
+        function renderValuation(valuation) {
+            document.querySelectorAll('#valuationMetricOptions [data-metric]').forEach((btn) => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.metric === insightMetric));
+            });
+            const tbody = document.getElementById('valuationTable');
+            tbody.innerHTML = '';
+            const method = document.getElementById('valuationMethod');
+            if (!valuation?.available) {
+                setHeadline('insightValuation', 'valuationHeadline', { text: valuation?.message || 'Not available yet.', tone: 'neutral' });
+                setRequiredText('valuationMonthlyHeadline', '');
+                emptyRow(tbody, 3, valuation?.message || 'Not available yet.');
+                method.textContent = '';
+                return;
+            }
+            const metric = valuation.metrics[insightMetric];
+            setHeadline('insightValuation', 'valuationHeadline', metric.available
+                ? IV.valuationHeadline(metric)
+                : { text: `No ${metric.label} readings for your buys yet.`, tone: 'neutral' });
+            const monthly = IV.monthlyHeadline(valuation.monthly);
+            setRequiredText('valuationMonthlyHeadline', monthly ? monthly.text : '');
+            setRequiredText('valuationBandHeader', metric.label);
+            setRequiredText('valuationCheapLabel', metric.cheap.label);
+            metric.bands.forEach((band) => {
+                tbody.appendChild(tableRow([
+                    band.label,
+                    shareCell(band.your_usd_share, 'yours'),
+                    shareCell(band.market_day_share, 'market'),
+                ], band.cheap ? 'insight-band-cheap' : ''));
+            });
+            const coverage = metric.covered_usd_share < 0.995
+                ? ` ${IV.share(metric.covered_usd_share)} of your money has a ${metric.label} reading; the rest is left out.`
+                : '';
+            method.textContent = `Each buy is placed by the reading of the day before it, the latest one known when you bought, and each market day is placed the same way. ` +
+                `"Cheap" means ${metric.cheap.label}.${coverage} AHR999 bands follow the strategy's fixed tiers. MVRV is market value over realized value. Fear & Greed is alternative.me's index.`;
+        }
+
+        function renderOwnBuys(ownBuys) {
+            setHeadline('insightOwnBuys', 'ownBuysHeadline', IV.ownBuysHeadline(ownBuys?.groups));
+            const groups = document.getElementById('ownBuysGroups');
+            groups.innerHTML = '';
+            (ownBuys?.groups || []).filter((g) => g.count > 0).forEach((g) => {
+                const tone = g.vs_30d_avg_pct === null ? null : (g.vs_30d_avg_pct < 0 ? 'good' : 'bad');
+                groups.appendChild(tableRow([
+                    g.label, String(g.count), IV.usd(g.usd), g.avg_cost_usd ? IV.usd(g.avg_cost_usd) : '--',
+                    toneSpan(formatSignedPct(g.vs_30d_avg_pct), tone)
+                ]));
+            });
+            if (!groups.children.length) emptyRow(groups, 5, 'No buys yet.');
+            const list = document.getElementById('ownBuysList');
+            list.innerHTML = '';
+            (ownBuys?.buys || []).forEach((b) => {
+                const tone = b.vs_30d_avg_pct === null ? null : (b.vs_30d_avg_pct < 0 ? 'good' : 'bad');
+                list.appendChild(tableRow([
+                    formatDay(b.time), b.venue, IV.usd(b.usd, 2), IV.usd(b.price),
+                    toneSpan(formatSignedPct(b.vs_30d_avg_pct), tone),
+                    formatReading(b.ahr999, 2), formatReading(b.mvrv, 2), formatReading(b.fear_greed, 0)
+                ]));
+            });
+            if (!list.children.length) emptyRow(list, 8, 'You have not made any buys of your own yet.');
+        }
+
+        function renderCosts(costs) {
+            setHeadline('insightCosts', 'costsHeadline', IV.costsHeadline(costs), 'costsDetail');
+            const tbody = document.getElementById('costsTable');
+            tbody.innerHTML = '';
+            (costs?.venues || []).forEach((v) => {
+                tbody.appendChild(tableRow([
+                    v.venue, String(v.count), IV.usd(v.usd), IV.usd(v.fee_usd, 2),
+                    v.fee_bps === null ? '--' : IV.bpsAsPct(v.fee_bps)
+                ]));
+            });
+            if (!tbody.children.length) emptyRow(tbody, 5, 'No buys yet.');
+        }
+
+        function chartBase() {
+            return {
+                text: themeToken('--dashboard-text'),
+                muted: themeToken('--dashboard-muted'),
+                faint: themeToken('--dashboard-faint'),
+                grid: themeToken('--dashboard-border'),
+                btc: themeToken('--dashboard-btc'),
+                bar: themeToken('--dashboard-border-strong'),
+            };
+        }
+
+        function usdTick(value) {
+            return value >= 1000 ? `$${(value / 1000).toFixed(0)}k` : `$${value}`;
+        }
+
+        function renderInsightCharts() {
+            if (!latestInsights || typeof Chart === 'undefined') return;
+            const c = chartBase();
+            const narrow = window.matchMedia('(max-width: 575px)').matches;
+            const axis = { ticks: { color: c.muted, maxTicksLimit: narrow ? 4 : 6, maxRotation: 0, autoSkipPadding: 12 }, grid: { color: c.grid } };
+            const shortDay = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { month: 'short', year: 'numeric', timeZone: 'UTC' });
+            const timing = latestInsights.timing;
+            if (timingChartInstance) { timingChartInstance.destroy(); timingChartInstance = null; }
+            if (timing?.available) {
+                const s = timing.series;
+                timingChartInstance = new Chart(document.getElementById('timingChart'), {
+                    type: 'line',
+                    data: {
+                        labels: s.dates.map(formatDay),
+                        datasets: [
+                            { label: 'Your average cost', data: s.your_avg_cost, borderColor: c.btc, borderWidth: 2, pointRadius: 0, tension: 0 },
+                            { label: 'Average cost buying every day', data: s.plain_dca_avg_cost, borderColor: c.text, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, tension: 0 },
+                            { label: 'BTC price', data: s.price, borderColor: c.faint, borderWidth: 1, pointRadius: 0, tension: 0 },
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${IV.usd(ctx.parsed.y)}` } }
+                        },
+                        scales: {
+                            x: { ...axis, grid: { display: false }, ticks: { ...axis.ticks, callback: (value, index) => shortDay(s.dates[index]) } },
+                            y: { ...axis, ticks: { ...axis.ticks, callback: usdTick } }
+                        }
+                    }
+                });
+            }
+            const valuation = latestInsights.valuation;
+            if (monthlyChartInstance) { monthlyChartInstance.destroy(); monthlyChartInstance = null; }
+            if (valuation?.available && valuation.monthly.length) {
+                monthlyChartInstance = new Chart(document.getElementById('valuationMonthlyChart'), {
+                    data: {
+                        labels: valuation.monthly.map((m) => IV.monthName(m.month)),
+                        datasets: [
+                            { type: 'bar', label: 'Money put in', data: valuation.monthly.map((m) => m.usd), backgroundColor: c.bar, yAxisID: 'y', order: 2 },
+                            { type: 'line', label: 'AHR999, monthly average', data: valuation.monthly.map((m) => m.ahr999_avg), borderColor: c.text, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 2, yAxisID: 'ahr', order: 1 },
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (ctx) => ctx.dataset.yAxisID === 'ahr'
+                                ? `${ctx.dataset.label}: ${ctx.parsed.y === null ? '--' : ctx.parsed.y.toFixed(2)}`
+                                : `${ctx.dataset.label}: ${IV.usd(ctx.parsed.y)}` } }
+                        },
+                        scales: {
+                            x: { ...axis, grid: { display: false } },
+                            y: { ...axis, beginAtZero: true, ticks: { ...axis.ticks, callback: usdTick } },
+                            ahr: { position: 'right', ticks: { color: c.muted, maxTicksLimit: 5 }, grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateInsightsUI(data) {
+            latestInsights = data;
+            renderInsightWindow(data.timing);
+            renderTiming(data.timing);
+            renderValuation(data.valuation);
+            renderOwnBuys(data.own_buys);
+            renderCosts(data.costs);
+            renderInsightCharts();
+        }
+
+        async function loadInsights(forceRefresh = false) {
+            const cacheKey = `stats_insights_${insightWindow}`;
+            try {
+                const cached = loadFromCache(cacheKey);
+                if (!forceRefresh && isCacheValid(cached, INSIGHTS_TTL_MINUTES)) {
+                    updateInsightsUI(cached.data);
+                    return { ok: true };
+                }
+                if (cached) updateInsightsUI(cached.data);
+                const response = await fetch(`/api/stats/insights?window=${encodeURIComponent(insightWindow)}`);
+                if (!response.ok) throw new Error(`Insights request failed: ${response.status}`);
+                const data = await response.json();
+                saveToCache(cacheKey, data);
+                updateInsightsUI(data);
+                return { ok: true };
+            } catch (error) {
+                console.error('Error loading insights:', error);
+                if (!latestInsights) {
+                    ['timingHeadline', 'valuationHeadline', 'ownBuysHeadline', 'costsHeadline'].forEach((id) => {
+                        setRequiredText(id, 'Could not load this right now. Try Refresh in a moment.');
+                    });
+                }
+                return { ok: false, error };
+            }
+        }
+
         // Initialize
         document.addEventListener('DOMContentLoaded', async () => {
             const currentTheme = document.documentElement.getAttribute('data-bs-theme') || 'light';
@@ -1388,6 +2055,21 @@
             loadWalletBalance();
             loadChart();
             loadTradingStyle(false);
+            loadInsights(false);
+
+            document.querySelectorAll('#insightWindowOptions [data-window]').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    if (insightWindow === btn.dataset.window) return;
+                    insightWindow = btn.dataset.window;
+                    await loadInsights(false);
+                });
+            });
+            document.querySelectorAll('#valuationMetricOptions [data-metric]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    insightMetric = btn.dataset.metric;
+                    if (latestInsights) renderValuation(latestInsights.valuation);
+                });
+            });
 
             const langEnBtn = document.getElementById('tradingStyleLangEn');
             const langZhBtn = document.getElementById('tradingStyleLangZh');
@@ -1422,7 +2104,8 @@
                         loadFees(true),
                         loadWalletBalance(true),
                         loadChart(true),
-                        loadTradingStyle(true)
+                        loadTradingStyle(true),
+                        loadInsights(true)
                     ]);
 
                     btn.disabled = false;
@@ -1493,7 +2176,8 @@
                                         loadDistribution(true),
                                         loadFees(true),
                                         loadWalletBalance(true),
-                                        loadChart(true)
+                                        loadChart(true),
+                                        loadInsights(true)
                                     ]);
                                 } else {
                                     console.error('Update Charts failed.');

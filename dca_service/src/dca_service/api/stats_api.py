@@ -30,6 +30,7 @@ from dca_service.services.security import decrypt_text
 from dca_service.services.binance_client import BinanceClient
 from dca_service.services.market_history import resolve_metrics_csv_path
 from dca_service.services import external_buys
+from dca_service.services import insights as insights_service
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -3646,6 +3647,57 @@ def get_trading_style_analysis(
         "source_signature": source_signature,
         "analysis_data": behavior_data,
     }
+
+
+def _insight_buys(session: Session) -> List[insights_service.Buy]:
+    buys: List[insights_service.Buy] = []
+    for index, tx in enumerate(external_buys.successful_buys(session)):
+        usd = _effective_fiat_amount(tx)
+        btc = _effective_btc_amount(tx)
+        if usd <= 0 or btc <= 0:
+            continue
+        external_venue = getattr(tx, "venue", None)  # set only on buys from other exchanges
+        if external_venue:
+            group, venue = "other", external_venue
+        else:
+            trigger = _classify_purchase_trigger([tx.source or ""], [bool(tx.is_manual)])
+            group = "scheduled" if trigger in ("DCA", "SIMULATED") else "own"
+            venue = "Binance"
+        if not external_venue and tx.binance_order_id is not None:
+            key = f"order:{tx.binance_order_id}"
+        else:
+            key = f"tx:{tx.id if tx.id is not None else f'i{index}'}"
+        timestamp = tx.timestamp if tx.timestamp.tzinfo else tx.timestamp.replace(tzinfo=timezone.utc)
+        buys.append(
+            insights_service.Buy(
+                key=key,
+                timestamp=timestamp,
+                usd=usd,
+                btc=btc,
+                fee_usd=_fee_to_usd(tx, _effective_price(tx)),
+                group=group,
+                venue=venue,
+            )
+        )
+    return buys
+
+
+@router.get("/stats/insights")
+def get_insights(
+    window: str = Query(default="regular"),
+    session: Session = Depends(get_session),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The Insights page's four questions: timing against plain DCA, valuation at
+    the time of each buy, own buys against scheduled ones, and fees.
+    """
+    try:
+        market = insights_service.load_market(_resolve_metrics_csv_path())
+    except Exception as e:  # unreadable CSV: show the page without market blocks
+        logger.warning(f"Insights could not read market data: {e}")
+        market = None
+    return insights_service.build_insights(_insight_buys(session), market, window_mode=window)
 
 
 @router.get("/stats/trading-style.csv")
