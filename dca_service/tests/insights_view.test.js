@@ -203,3 +203,26 @@ describe("costs headline", () => {
         expect(h.detail).toBe("Kraken Pro costs the most: 0.50% of the money put in there, against 0.01% on Binance.");
     });
 });
+
+describe("Chinese", () => {
+    const zh = loadView();
+    zh.setLang("zh");
+
+    it("answers the questions in Chinese once the page is switched", () => {
+        const h = zh.timingHeadline({ available: true, btc_diff: -0.0102, latest_close: 90000, cost_diff_pct: 3.32 });
+        expect(h.text).toBe("每个比特币你多付了 3.3%，比起把同样的钱分到每天买。");
+        expect(zh.verdictLabel("good")).toBe("是");
+        expect(zh.verdictLabel("same")).toBe("差不多");
+        expect(zh.monthName("2025-03")).toBe("2025年3月");
+    });
+
+    it("translates the server's labels and keeps names it does not know", () => {
+        expect(zh.label("Extremely cheap")).toBe("极便宜");
+        expect(zh.label("Kraken Pro")).toBe("Kraken Pro");
+    });
+
+    it("leaves the English page alone", () => {
+        expect(view.label("Extremely cheap")).toBe("Extremely cheap");
+        expect(view.verdictLabel("good")).toBe("Yes");
+    });
+});

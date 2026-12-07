@@ -54,11 +54,6 @@ ADD_POSITION_CONFIRM_TOKEN_VERSION = 1
 ADD_POSITION_CONFIRM_FLOAT_TOLERANCE = 1e-8
 
 
-def _normalize_language(language: str | None) -> str:
-    lang = (language or "").strip().lower()
-    return "zh" if lang.startswith("zh") else "en"
-
-
 class AddPositionAdviceRequest(BaseModel):
     amount_usdc: Optional[float] = Field(default=None, gt=0)
     current_price_usd: Optional[float] = Field(default=None, gt=0)
@@ -3624,29 +3619,6 @@ def _build_purchase_csv(transactions: List[DCATransaction]) -> str:
         writer.writerow({field: row[field] for field in PURCHASE_CSV_FIELDS})
 
     return output.getvalue()
-
-
-@router.get("/stats/trading-style")
-def get_trading_style_analysis(
-    language: str = Query(default="en"),
-    session: Session = Depends(get_session),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Analyze transaction behavior style.
-
-    Important:
-    - Split fills with same binance_order_id are merged into one behavior event.
-    - Diagnostics are built with no hindsight (event-time + prior history only).
-    """
-    _, _, behavior_data, source_signature = _build_buy_behavior_snapshot(session)
-
-    return {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "language": _normalize_language(language),
-        "source_signature": source_signature,
-        "analysis_data": behavior_data,
-    }
 
 
 def _insight_buys(session: Session) -> List[insights_service.Buy]:

@@ -125,7 +125,7 @@ def test_stats_pnl_uses_effective_execution_fields_and_current_price_point(
     assert data["performance_value"][-1] == 80.0
 
 
-def test_trading_style_analysis_aggregates_split_fills(client: TestClient, session: Session):
+def test_behavior_snapshot_aggregates_split_fills(session: Session):
     tx1 = DCATransaction(
         status="SUCCESS",
         fiat_amount=50.0,
@@ -170,20 +170,16 @@ def test_trading_style_analysis_aggregates_split_fills(client: TestClient, sessi
     session.add(tx3)
     session.commit()
 
-    response = client.get("/api/stats/trading-style")
-    assert response.status_code == 200
-    payload = response.json()
-    summary = payload["analysis_data"]["summary"]
+    _, _, analysis, _ = stats_api._build_buy_behavior_snapshot(session)
+    summary = analysis["summary"]
 
     assert summary["raw_fill_count"] == 3
     assert summary["behavior_event_count"] == 2
     assert summary["split_event_count"] == 1
     assert summary["split_fill_extra_count"] == 1
     assert summary["avg_fills_per_event"] == 1.5
-    assert "ai_analysis" not in payload
-    assert "ai_status" not in payload
 
-    diagnostics = payload["analysis_data"]["event_diagnostics"]
+    diagnostics = analysis["event_diagnostics"]
     assert len(diagnostics) == 2
     assert diagnostics[0]["binance_order_id"] == 123456
     assert diagnostics[0]["fill_count"] == 2
@@ -439,27 +435,8 @@ def test_purchase_csv_export_classifies_simulated_and_unknown_triggers(client: T
     assert [row["purchase_type"] for row in rows] == ["SIMULATED", "UNKNOWN"]
 
 
-def test_trading_style_analysis_makes_no_external_calls(client: TestClient, session: Session):
-    tx = DCATransaction(
-        status="SUCCESS",
-        fiat_amount=100.0,
-        btc_amount=0.002,
-        price=50000.0,
-        ahr999=0.5,
-        notes="Rules only",
-        timestamp=datetime(2024, 1, 1, tzinfo=timezone.utc),
-    )
-    session.add(tx)
-    session.commit()
-
-    with patch("httpx.Client", side_effect=AssertionError("no external calls")):
-        response = client.get("/api/stats/trading-style?language=zh")
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["analysis_data"]["summary"]
-    assert "ai_analysis" not in payload
-    assert "ai_status" not in payload
+def test_old_trading_style_analysis_endpoint_is_gone(client: TestClient):
+    assert client.get("/api/stats/trading-style").status_code == 404
 
 
 def test_summary_api_settings_endpoints_are_gone(client: TestClient):

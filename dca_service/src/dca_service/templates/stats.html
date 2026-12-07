@@ -135,8 +135,7 @@
         }
         
         .stats-chart-card,
-        .stats-distribution-card,
-        .stats-trading-panel {
+        .stats-distribution-card {
             border-radius: 10px;
         }
         .stats-chart-card .dashboard-panel-header,
@@ -244,60 +243,6 @@
             color: var(--dashboard-muted) !important;
         }
 
-        .stats-trading-panel .dashboard-panel-header {
-            background: transparent !important;
-            padding-bottom: 0.75rem;
-        }
-        .trading-style-heading {
-            min-width: min(100%, 360px);
-        }
-        .trading-style-status {
-            margin-top: 0.55rem;
-        }
-        .trading-style-actions {
-            flex: 0 0 auto;
-        }
-        .stats-trading-panel .card-body {
-            padding-top: 0.25rem;
-        }
-        .trading-style-list {
-            border: 1px solid var(--dashboard-border);
-            border-radius: 10px;
-            overflow: hidden;
-        }
-        .trading-style-row {
-            display: grid;
-            grid-template-columns: 30px minmax(110px, 150px) minmax(0, 1fr);
-            gap: 0.85rem;
-            padding: 1rem 1.05rem;
-            border-bottom: 1px solid var(--dashboard-border);
-            align-items: start;
-        }
-        .trading-style-row:last-child {
-            border-bottom: 0;
-        }
-        .trading-style-row-icon {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            background: var(--dashboard-accent-softer);
-            color: var(--dashboard-accent-strong);
-            font-size: 0.85rem;
-        }
-        .trading-style-row-label {
-            color: var(--dashboard-text);
-            font-weight: 600;
-        }
-        .trading-style-row-content {
-            color: var(--dashboard-text);
-            min-width: 0;
-        }
-        .trading-style-row-content ul {
-            padding-left: 1rem;
-        }
         /* The four questions */
         .insight-window {
             display: flex;
@@ -583,18 +528,22 @@
             font-weight: 600;
         }
         .stats-rank-hero { min-height: 0; }
-        .stats-older-rules { margin-top: 8px; }
-        .stats-older-rules > summary {
-            color: var(--dashboard-muted);
-            font-size: 0.9rem;
-            cursor: pointer;
-            margin-bottom: 12px;
-        }
-        .stats-older-rules > summary:hover { color: var(--dashboard-text); }
         .stats-footer-version {
             display: flex;
-            justify-content: flex-end;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
             margin-top: 1rem;
+        }
+
+        .stats-footer-link {
+            color: var(--dashboard-muted);
+            font-size: 0.85rem;
+        }
+        .stats-footer-link:hover { color: var(--dashboard-text); }
+        .lang-toggle-btn {
+            font-size: 0.78rem;
+            font-weight: 600;
         }
 
         @media (max-width: 991px) {
@@ -670,6 +619,10 @@
             .insight-table td:first-child {
                 white-space: normal;
             }
+            /* Chinese headers break between words, not between characters */
+            .insight-table th { word-break: keep-all; }
+            /* The list of your own buys scrolls sideways, so its cells stay on one line */
+            .insight-scroll .insight-table :is(th, td) { white-space: nowrap; }
             /* Keep the column that answers the question on screen */
             .insight-table-timing :is(th, td):is(:nth-child(2), :nth-child(4)),
             .insight-table-groups :is(th, td):is(:nth-child(2), :nth-child(4)),
@@ -697,21 +650,6 @@
                 height: 340px;
                 min-height: 0;
             }
-            .stats-trading-panel .dashboard-panel-header {
-                align-items: flex-start !important;
-            }
-            .trading-style-actions {
-                width: 100%;
-                justify-content: flex-start;
-            }
-            .trading-style-row {
-                grid-template-columns: 28px minmax(0, 1fr);
-                gap: 0.7rem;
-            }
-            .trading-style-row-content {
-                grid-column: 2;
-            }
-
         }
         @media (max-width: 767.98px) {
             body.stats-page {
@@ -733,7 +671,7 @@
             <div class="stats-metric-card dashboard-panel">
                 <div class="stats-metric-top">
                     <span class="stats-metric-icon metric-success-bg"><i class="bi bi-safe"></i></span>
-                    <span class="stats-metric-label">Portfolio Value</span>
+                    <span class="stats-metric-label" data-zh="持仓价值">Portfolio Value</span>
                 </div>
                 <div class="stats-metric-value metric-success" id="portfolioValueUSD">--</div>
                 <div class="stats-metric-subtext"><span id="totalBtcBalance">--</span> BTC</div>
@@ -741,15 +679,15 @@
             <div class="stats-metric-card dashboard-panel">
                 <div class="stats-metric-top">
                     <span class="stats-metric-icon metric-primary-bg"><i class="bi bi-currency-dollar"></i></span>
-                    <span class="stats-metric-label">Avg Buy Price</span>
+                    <span class="stats-metric-label" data-zh="平均买入价">Avg Buy Price</span>
                 </div>
                 <div class="stats-metric-value metric-primary" id="avgBuyPrice">--</div>
-                <div class="stats-metric-subtext" id="avgBuyPriceSubtext">Cost Basis</div>
+                <div class="stats-metric-subtext" id="avgBuyPriceSubtext" data-zh="成本">Cost Basis</div>
             </div>
             <div class="stats-metric-card dashboard-panel">
                 <div class="stats-metric-top">
                     <span class="stats-metric-icon metric-danger-bg"><i class="bi bi-arrow-down"></i></span>
-                    <span class="stats-metric-label">Profit & Loss</span>
+                    <span class="stats-metric-label" data-zh="盈亏">Profit & Loss</span>
                 </div>
                 <div class="stats-metric-value" id="pnlAmount">--</div>
                 <div class="stats-metric-subtext"><span id="pnlPercent">--</span></div>
@@ -758,32 +696,32 @@
 
         <!-- The four questions -->
         <div class="insight-window" id="insightWindow" role="group" aria-labelledby="insightWindowLabel">
-            <span class="insight-window-label" id="insightWindowLabel">Questions 1 and 2 count from</span>
+            <span class="insight-window-label" id="insightWindowLabel" data-zh="问题 1 和 2 算起于">Questions 1 and 2 count from</span>
             <div class="insight-toggle" id="insightWindowOptions">
-                <button type="button" class="insight-toggle-btn" data-window="regular" aria-pressed="true">Regular buying began <span class="num" id="insightRegularStart">--</span></button>
-                <button type="button" class="insight-toggle-btn" data-window="all" aria-pressed="false">Your first buy <span class="num" id="insightFirstBuy">--</span></button>
+                <button type="button" class="insight-toggle-btn" data-window="regular" aria-pressed="true"><span data-zh="开始定期买入">Regular buying began</span> <span class="num" id="insightRegularStart">--</span></button>
+                <button type="button" class="insight-toggle-btn" data-window="all" aria-pressed="false"><span data-zh="你的第一笔买入">Your first buy</span> <span class="num" id="insightFirstBuy">--</span></button>
             </div>
             <p class="insight-window-note" id="insightWindowNote"></p>
         </div>
 
         <section class="insight-card dashboard-panel" id="insightTiming" data-tone="neutral" aria-labelledby="timingQuestion">
             <div class="insight-card-head">
-                <h2 class="insight-question" id="timingQuestion"><span class="insight-number">1</span><span>Did your timing beat buying every day? <span class="insight-verdict"></span></span></h2>
+                <h2 class="insight-question" id="timingQuestion"><span class="insight-number">1</span><span><span data-zh="你的买入时机比每天买更好吗？">Did your timing beat buying every day?</span> <span class="insight-verdict"></span></span></h2>
             </div>
             <p class="insight-headline" id="timingHeadline">Loading…</p>
             <p class="insight-detail" id="timingDetail"></p>
             <details class="insight-evidence">
-                <summary>Show how this is worked out</summary>
+                <summary data-zh="看看是怎么算的">Show how this is worked out</summary>
                 <div class="insight-evidence-body">
                     <div class="insight-legend" aria-hidden="true">
-                        <span><i class="insight-key insight-key-yours"></i>Your average cost</span>
-                        <span><i class="insight-key insight-key-plain"></i>Average cost buying every day</span>
-                        <span><i class="insight-key insight-key-price"></i>BTC price</span>
+                        <span><i class="insight-key insight-key-yours"></i><span data-zh="你的平均成本">Your average cost</span></span>
+                        <span><i class="insight-key insight-key-plain"></i><span data-zh="每天买的平均成本">Average cost buying every day</span></span>
+                        <span><i class="insight-key insight-key-price"></i><span data-zh="BTC 价格">BTC price</span></span>
                     </div>
-                    <div class="insight-chart-wrap"><canvas id="timingChart" role="img" aria-label="Your average cost and the average cost of buying every day, over time"></canvas></div>
+                    <div class="insight-chart-wrap"><canvas id="timingChart" role="img" aria-label="Your average cost and the average cost of buying every day, over time" data-zh-label="你的平均成本和每天买的平均成本随时间的变化"></canvas></div>
                     <div class="table-responsive">
                         <table class="table insight-table insight-table-timing mb-0">
-                            <thead><tr><th>Way of buying</th><th>Buys</th><th>Avg cost</th><th>Bitcoin</th><th>Compared with you</th></tr></thead>
+                            <thead><tr><th data-zh="买入方式">Way of buying</th><th data-zh="买入次数">Buys</th><th data-zh="平均成本">Avg cost</th><th data-zh="比特币">Bitcoin</th><th data-zh="和你相比">Compared with you</th></tr></thead>
                             <tbody id="timingTable"></tbody>
                         </table>
                     </div>
@@ -794,33 +732,33 @@
 
         <section class="insight-card dashboard-panel" id="insightValuation" data-tone="neutral" aria-labelledby="valuationQuestion">
             <div class="insight-card-head">
-                <h2 class="insight-question" id="valuationQuestion"><span class="insight-number">2</span><span>Did more of your money go in when bitcoin was cheaper? <span class="insight-verdict"></span></span></h2>
-                <div class="insight-toggle insight-metric-toggle" id="valuationMetricOptions" role="group" aria-label="Measure of cheap">
+                <h2 class="insight-question" id="valuationQuestion"><span class="insight-number">2</span><span><span data-zh="比特币便宜的时候，你投入的钱更多吗？">Did more of your money go in when bitcoin was cheaper?</span> <span class="insight-verdict"></span></span></h2>
+                <div class="insight-toggle insight-metric-toggle" id="valuationMetricOptions" role="group" aria-label="Measure of cheap" data-zh-label="怎样算便宜">
                     <button type="button" class="insight-toggle-btn" data-metric="ahr999" aria-pressed="true">AHR999</button>
                     <button type="button" class="insight-toggle-btn" data-metric="mvrv" aria-pressed="false">MVRV</button>
-                    <button type="button" class="insight-toggle-btn" data-metric="fear_greed" aria-pressed="false">Fear &amp; Greed</button>
+                    <button type="button" class="insight-toggle-btn" data-metric="fear_greed" aria-pressed="false" data-zh="恐惧贪婪指数">Fear &amp; Greed</button>
                 </div>
             </div>
             <p class="insight-headline" id="valuationHeadline">Loading…</p>
             <p class="insight-detail" id="valuationDetail"></p>
             <div class="insight-mix" id="valuationMix"></div>
             <details class="insight-evidence">
-                <summary>Show how this is worked out</summary>
+                <summary data-zh="看看是怎么算的">Show how this is worked out</summary>
                 <div class="insight-evidence-body">
-                    <p class="insight-method insight-band-key"><span class="insight-band-key-dot" aria-hidden="true">●</span> counts as cheap: <span id="valuationCheapLabel">--</span>. <span id="valuationCheapShare"></span></p>
+                    <p class="insight-method insight-band-key"><span class="insight-band-key-dot" aria-hidden="true">●</span> <span data-zh="算作便宜：">counts as cheap:</span> <span id="valuationCheapLabel">--</span>. <span id="valuationCheapShare"></span></p>
                     <div class="table-responsive">
                         <table class="table insight-table insight-band-table mb-0">
-                            <thead><tr><th id="valuationBandHeader">AHR999</th><th>Your money</th><th>Days in the market</th></tr></thead>
+                            <thead><tr><th id="valuationBandHeader">AHR999</th><th data-zh="你的钱">Your money</th><th data-zh="市场天数">Days in the market</th></tr></thead>
                             <tbody id="valuationTable"></tbody>
                         </table>
                     </div>
-                    <h3 class="insight-subheading">Money per month</h3>
+                    <h3 class="insight-subheading" data-zh="每月投入">Money per month</h3>
                     <p class="insight-method insight-month-note" id="valuationMonthlyHeadline"></p>
                     <div class="insight-legend" aria-hidden="true">
-                        <span><i class="insight-key insight-key-bar"></i>Money put in</span>
-                        <span><i class="insight-key insight-key-plain"></i>AHR999, monthly average (lower is cheaper)</span>
+                        <span><i class="insight-key insight-key-bar"></i><span data-zh="投入的钱">Money put in</span></span>
+                        <span><i class="insight-key insight-key-plain"></i><span data-zh="AHR999 月平均（越低越便宜）">AHR999, monthly average (lower is cheaper)</span></span>
                     </div>
-                    <div class="insight-chart-wrap"><canvas id="valuationMonthlyChart" role="img" aria-label="Money put in each month and that month's average AHR999"></canvas></div>
+                    <div class="insight-chart-wrap"><canvas id="valuationMonthlyChart" role="img" aria-label="Money put in each month and that month's average AHR999" data-zh-label="每月投入的钱和当月的平均 AHR999"></canvas></div>
                     <p class="insight-method" id="valuationMethod"></p>
                 </div>
             </details>
@@ -828,60 +766,60 @@
 
         <section class="insight-card dashboard-panel" id="insightOwnBuys" data-tone="neutral" aria-labelledby="ownBuysQuestion">
             <div class="insight-card-head">
-                <h2 class="insight-question" id="ownBuysQuestion"><span class="insight-number">3</span><span>Did your own buys beat the scheduled ones? <span class="insight-verdict"></span></span></h2>
+                <h2 class="insight-question" id="ownBuysQuestion"><span class="insight-number">3</span><span><span data-zh="你自己的买入比定投买得更好吗？">Did your own buys beat the scheduled ones?</span> <span class="insight-verdict"></span></span></h2>
             </div>
             <p class="insight-headline" id="ownBuysHeadline">Loading…</p>
             <details class="insight-evidence">
-                <summary>Show how this is worked out</summary>
+                <summary data-zh="看看是怎么算的">Show how this is worked out</summary>
                 <div class="insight-evidence-body">
                     <div class="table-responsive">
                         <table class="table insight-table insight-table-groups mb-0">
-                            <thead><tr><th>Kind of buy</th><th>Buys</th><th>Put in</th><th>Avg cost</th><th>Against the 30 days before</th></tr></thead>
+                            <thead><tr><th data-zh="买入类型">Kind of buy</th><th data-zh="买入次数">Buys</th><th data-zh="投入">Put in</th><th data-zh="平均成本">Avg cost</th><th data-zh="相对之前 30 天">Against the 30 days before</th></tr></thead>
                             <tbody id="ownBuysGroups"></tbody>
                         </table>
                     </div>
-                    <h3 class="insight-subheading">Each of your own buys, with what was known that day</h3>
+                    <h3 class="insight-subheading" data-zh="你自己的每一笔买入，以及当天已知的数据">Each of your own buys, with what was known that day</h3>
                     <div class="table-responsive insight-scroll">
                         <table class="table insight-table mb-0">
-                            <thead><tr><th>Date</th><th>Where</th><th>Put in</th><th>Price</th><th>Against 30 days before</th><th>AHR999</th><th>MVRV</th><th>Fear &amp; Greed</th></tr></thead>
+                            <thead><tr><th data-zh="日期">Date</th><th data-zh="在哪">Where</th><th data-zh="投入">Put in</th><th data-zh="价格">Price</th><th data-zh="相对之前 30 天">Against 30 days before</th><th>AHR999</th><th>MVRV</th><th data-zh="恐惧贪婪指数">Fear &amp; Greed</th></tr></thead>
                             <tbody id="ownBuysList"></tbody>
                         </table>
                     </div>
-                    <p class="insight-method">Each buy's price is compared with the average close of the 30 days before it, and the readings are those of the day before: both were known when you bought, so nothing here uses later prices. Scheduled buys are the ones the DCA bot made. Your own buys on Binance are extra buys and trades you placed yourself. Other exchanges are buys you added by hand.</p>
+                    <p class="insight-method" data-zh="每笔买入的价格和它之前 30 天收盘价的平均值比较，读数用的是前一天的：两者在你买入时都已知，所以这里没有用到之后的价格。定投买入是 DCA 机器人下的单。你在 Binance 上自己的买入，是你自己下的额外买入和交易。其他交易所是你手动添加的买入。">Each buy's price is compared with the average close of the 30 days before it, and the readings are those of the day before: both were known when you bought, so nothing here uses later prices. Scheduled buys are the ones the DCA bot made. Your own buys on Binance are extra buys and trades you placed yourself. Other exchanges are buys you added by hand.</p>
                 </div>
             </details>
         </section>
 
         <section class="insight-card dashboard-panel" id="insightCosts" data-tone="neutral" aria-labelledby="costsQuestion">
             <div class="insight-card-head">
-                <h2 class="insight-question" id="costsQuestion"><span class="insight-number">4</span><span>What do fees cost you? <span class="insight-verdict"></span></span></h2>
+                <h2 class="insight-question" id="costsQuestion"><span class="insight-number">4</span><span><span data-zh="手续费花了你多少？">What do fees cost you?</span> <span class="insight-verdict"></span></span></h2>
             </div>
             <p class="insight-headline" id="costsHeadline">Loading…</p>
             <p class="insight-detail" id="costsDetail"></p>
             <details class="insight-evidence">
-                <summary>Show how this is worked out</summary>
+                <summary data-zh="看看是怎么算的">Show how this is worked out</summary>
                 <div class="insight-evidence-body">
                     <div class="table-responsive">
                         <table class="table insight-table insight-table-costs mb-0">
-                            <thead><tr><th>Where</th><th>Buys</th><th>Put in</th><th>Fees</th><th>Fee rate</th></tr></thead>
+                            <thead><tr><th data-zh="在哪">Where</th><th data-zh="买入次数">Buys</th><th data-zh="投入">Put in</th><th data-zh="手续费">Fees</th><th data-zh="费率">Fee rate</th></tr></thead>
                             <tbody id="costsTable"></tbody>
                         </table>
                     </div>
-                    <p class="insight-method">All fees: <span class="num" id="totalFeesUSD">--</span> (<span class="num" id="totalFeesBTC">--</span> BTC) over <span class="num" id="transactionCount">--</span> recorded fills · <span id="transactionCountSubtext">Tracked</span>. The fee rate is fees divided by the money put in. Binance fees paid in BTC are valued at the buy's price.</p>
+                    <p class="insight-method"><span data-zh="全部手续费：">All fees:</span> <span class="num" id="totalFeesUSD">--</span> (<span class="num" id="totalFeesBTC">--</span> BTC) <span data-zh="共">over</span> <span class="num" id="transactionCount">--</span> <span data-zh="笔成交">recorded fills</span> · <span id="transactionCountSubtext">Tracked</span>. <span data-zh="费率是手续费除以投入的钱。用 BTC 支付的 Binance 手续费按买入时的价格折算。">The fee rate is fees divided by the money put in. Binance fees paid in BTC are valued at the buy's price.</span></p>
                 </div>
             </details>
         </section>
 
         <!-- Your holdings in context -->
-        <h2 class="insight-section-title">Your holdings in context</h2>
+        <h2 class="insight-section-title" data-zh="你的持仓在全球的位置">Your holdings in context</h2>
         <div class="stats-rank-hero dashboard-panel">
             <div class="stats-rank-content">
-                <div class="stats-rank-kicker">Global Rank</div>
-                <div class="stats-rank-value text-break" id="percentileText">Loading...</div>
-                <p class="stats-rank-subtext" id="percentileSubtext">Calculating your global rank...</p>
-                <p class="stats-rank-meta mb-0" id="percentileCacheText">Fetching BitInfoCharts distribution data...</p>
-                <p class="stats-rank-meta mb-0">BitInfoCharts counts addresses, not people: one exchange address holds coins for many people.</p>
-                <span class="stats-balance-badge"><span>Total Balance:</span><span id="totalBtc">--</span><span>BTC</span></span>
+                <div class="stats-rank-kicker" data-zh="全球排名">Global Rank</div>
+                <div class="stats-rank-value text-break" id="percentileText" data-zh="加载中…">Loading...</div>
+                <p class="stats-rank-subtext" id="percentileSubtext" data-zh="正在计算你的全球排名…">Calculating your global rank...</p>
+                <p class="stats-rank-meta mb-0" id="percentileCacheText" data-zh="正在获取 BitInfoCharts 分布数据…">Fetching BitInfoCharts distribution data...</p>
+                <p class="stats-rank-meta mb-0" data-zh="BitInfoCharts 统计的是地址，不是人：一个交易所地址里存着很多人的币。">BitInfoCharts counts addresses, not people: one exchange address holds coins for many people.</p>
+                <span class="stats-balance-badge"><span data-zh="总余额：">Total Balance:</span><span id="totalBtc">--</span><span>BTC</span></span>
             </div>
         </div>
 
@@ -889,7 +827,7 @@
             <!-- PnL Chart -->
             <div class="dashboard-panel stats-chart-card">
                 <div class="card-header dashboard-panel-header">
-                    <h5 class="mb-0">Performance Over Time</h5>
+                    <h5 class="mb-0" data-zh="收益走势">Performance Over Time</h5>
                 </div>
                 <div class="card-body">
                     <div class="pnl-chart-wrap">
@@ -901,16 +839,16 @@
             <!-- Wealth Distribution Table -->
             <div class="dashboard-panel stats-distribution-card">
                 <div class="card-header dashboard-panel-header d-flex justify-content-between align-items-center gap-2">
-                    <h5 class="mb-0">Global Wealth Distribution</h5>
+                    <h5 class="mb-0" data-zh="全球财富分布">Global Wealth Distribution</h5>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table class="table table-hover mb-0 text-center">
                             <thead class="table-light">
                                 <tr>
-                                    <th>Balance Tier</th>
-                                    <th>Perc.</th>
-                                    <th>Your Rank</th>
+                                    <th data-zh="余额档位">Balance Tier</th>
+                                    <th data-zh="排名">Perc.</th>
+                                    <th data-zh="你的位置">Your Rank</th>
                                 </tr>
                             </thead>
                             <tbody id="distributionTable">
@@ -925,51 +863,8 @@
             </div>
         </div>
 
-        <details class="stats-older-rules">
-            <summary>Older trading style rules</summary>
-        <div class="dashboard-panel stats-trading-panel">
-            <div class="card-header dashboard-panel-header d-flex flex-wrap justify-content-between align-items-start gap-3">
-                <div class="trading-style-heading">
-                    <h5 class="mb-0" id="tradingStyleTitle">Trading Style Analysis</h5>
-                    <div class="small text-muted trading-style-status" id="tradingStyleStatus">Loading analysis...</div>
-                </div>
-                <div class="trading-style-actions d-flex align-items-center gap-2">
-                    <div class="btn-group btn-group-sm" role="group" aria-label="Trading style language">
-                        <button id="tradingStyleLangEn" class="btn btn-outline-secondary active" type="button">EN</button>
-                        <button id="tradingStyleLangZh" class="btn btn-outline-secondary" type="button">中文</button>
-                    </div>
-                    <button id="exportStyleCsvBtn" class="btn btn-sm btn-outline-primary">Export CSV</button>
-                </div>
-            </div>
-            <div class="card-body">
-                <div class="trading-style-list">
-                    <div class="trading-style-row">
-                        <span class="trading-style-row-icon"><i class="bi bi-bullseye"></i></span>
-                        <strong class="trading-style-row-label" id="tradingStyleLabelTags">Style Tags:</strong>
-                        <span class="trading-style-row-content" id="tradingStyleTags">--</span>
-                    </div>
-                    <div class="trading-style-row">
-                        <span class="trading-style-row-icon"><i class="bi bi-clipboard-data"></i></span>
-                        <strong class="trading-style-row-label" id="tradingStyleLabelStats">Key Stats:</strong>
-                        <span class="trading-style-row-content" id="tradingStyleStats">--</span>
-                    </div>
-                    <div class="trading-style-row">
-                        <span class="trading-style-row-icon"><i class="bi bi-pen"></i></span>
-                        <strong class="trading-style-row-label" id="tradingStyleLabelMethod">Method:</strong>
-                        <span class="trading-style-row-content" id="tradingStyleMethod">--</span>
-                    </div>
-                    <div class="trading-style-row">
-                        <span class="trading-style-row-icon"><i class="bi bi-exclamation-circle"></i></span>
-                        <strong class="trading-style-row-label" id="tradingStyleLabelIssues">Potential Issues:</strong>
-                        <div class="trading-style-row-content">
-                            <ul class="mb-0" id="tradingStyleIssues"></ul>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        </details>
         <div class="stats-footer-version">
+            <a class="stats-footer-link" href="/api/stats/trading-style.csv" download data-zh="下载你的买入记录（CSV）">Download your buys (CSV)</a>
             <span class="version-badge position-static m-0">v{{ app_version }}{% if app_commit_sha %} ({{ app_commit_sha[:7] }}){% endif %}</span>
         </div>
     </div>
@@ -982,6 +877,41 @@
         const THEME_STORAGE_KEY = 'dca_theme';
         const THEME_ICON_SUN = '<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><line x1="12" y1="2.5" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="21.5"></line><line x1="2.5" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="21.5" y2="12"></line><line x1="5.2" y1="5.2" x2="6.9" y2="6.9"></line><line x1="17.1" y1="17.1" x2="18.8" y2="18.8"></line><line x1="17.1" y1="6.9" x2="18.8" y2="5.2"></line><line x1="5.2" y1="18.8" x2="6.9" y2="17.1"></line></svg>';
         const THEME_ICON_MOON = '<svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5a8.8 8.8 0 1 0 6 14.9 9.2 9.2 0 0 1-6.8-2.7 9.3 9.3 0 0 1-2.8-6.9 8.9 8.9 0 0 1 3.6-7.3Z"></path></svg>';
+
+        // Page language: English by default, the last choice remembered on this browser
+        const LANG_STORAGE_KEY = 'dca_lang';
+        const IV = window.InsightsView;
+        const tr = IV.tr;
+        let pageLang = 'en';
+        try { pageLang = localStorage.getItem(LANG_STORAGE_KEY) === 'zh' ? 'zh' : 'en'; } catch (e) {}
+
+        function dateLocale() {
+            return pageLang === 'zh' ? 'zh-CN' : 'en-US';
+        }
+
+        // Elements with data-zh hold only text; their English is kept in data-en
+        function applyStaticLanguage() {
+            IV.setLang(pageLang);
+            document.documentElement.lang = pageLang === 'zh' ? 'zh-CN' : 'en';
+            document.title = tr('Insights', '洞察');
+            document.querySelectorAll('[data-zh]').forEach((el) => {
+                if (el.dataset.en === undefined) el.dataset.en = el.textContent;
+                el.textContent = pageLang === 'zh' ? el.dataset.zh : el.dataset.en;
+            });
+            document.querySelectorAll('[data-zh-label]').forEach((el) => {
+                if (el.dataset.enLabel === undefined) el.dataset.enLabel = el.getAttribute('aria-label');
+                el.setAttribute('aria-label', pageLang === 'zh' ? el.dataset.zhLabel : el.dataset.enLabel);
+            });
+            const btn = document.getElementById('langToggleBtn');
+            if (btn) {
+                btn.textContent = pageLang === 'zh' ? 'EN' : '中';
+                btn.lang = pageLang === 'zh' ? 'en' : 'zh';
+                const hint = pageLang === 'zh' ? 'Switch to English' : '切换到中文';
+                btn.setAttribute('aria-label', hint);
+                btn.title = hint;
+            }
+        }
+        applyStaticLanguage();
 
         function updateThemeToggleButton(theme) {
             const btn = document.getElementById('themeToggleBtn');
@@ -1040,7 +970,7 @@
                 if (Number.isNaN(date.getTime())) {
                     return String(asOf);
                 }
-                return date.toLocaleString();
+                return date.toLocaleString(dateLocale());
             } catch (e) {
                 return String(asOf);
             }
@@ -1052,7 +982,8 @@
 
         function staleCacheMessage(asOf) {
             const formatted = formatDataAsOf(asOf);
-            return formatted ? `Cached BitInfoCharts data as of ${formatted}.` : 'Cached BitInfoCharts data.';
+            if (!formatted) return tr('Cached BitInfoCharts data.', 'BitInfoCharts 缓存数据。');
+            return tr(`Cached BitInfoCharts data as of ${formatted}.`, `BitInfoCharts 缓存数据，截至 ${formatted}。`);
         }
 
         function currentPercentileDisplay() {
@@ -1070,16 +1001,23 @@
             });
         }
 
+        // "Top 5%" from BitInfoCharts, for display only: the raw text matches the table rows
+        function topLabel(text) {
+            return tr(String(text), String(text).replace(/^Top\s*/, '前\u00a0'));
+        }
+
         // UI Updaters
         function updatePercentileUI(data) {
             const unavailable = !data || data.data_status === 'unavailable';
             const cacheTextEl = document.getElementById('percentileCacheText');
             if (unavailable) {
                 latestPercentileDisplay = '';
-                document.getElementById('percentileText').textContent = 'Data Unavailable';
-                document.getElementById('percentileSubtext').textContent = 'BitInfoCharts distribution is currently unavailable.';
+                document.getElementById('percentileText').textContent = tr('Data Unavailable', '暂无数据');
+                document.getElementById('percentileSubtext').textContent = tr('BitInfoCharts distribution is currently unavailable.', 'BitInfoCharts 分布数据暂时不可用。');
                 if (cacheTextEl) {
-                    cacheTextEl.textContent = data?.total_btc ? 'Showing wallet balance while rank data is unavailable.' : 'Rank data unavailable.';
+                    cacheTextEl.textContent = data?.total_btc
+                        ? tr('Showing wallet balance while rank data is unavailable.', '排名数据不可用，先显示钱包余额。')
+                        : tr('Rank data unavailable.', '排名数据不可用。');
                 }
                 document.getElementById('totalBtc').textContent = data?.total_btc ? data.total_btc.toFixed(8) : '--';
                 applyCurrentDistributionHighlight();
@@ -1098,18 +1036,18 @@
             }
             
             latestPercentileDisplay = percentileDisplay;
-            document.getElementById('percentileText').textContent = percentileDisplay;
-            document.getElementById('percentileSubtext').textContent = 'of all Bitcoin holders globally.';
+            document.getElementById('percentileText').textContent = topLabel(percentileDisplay);
+            document.getElementById('percentileSubtext').textContent = tr('of all Bitcoin holders globally.', '在全球所有比特币持有者中。');
             if (data.data_status === 'static') {
-                if (cacheTextEl) cacheTextEl.textContent = 'Bundled BitInfoCharts data.';
+                if (cacheTextEl) cacheTextEl.textContent = tr('Bundled BitInfoCharts data.', '内置的 BitInfoCharts 数据。');
             } else if (data.data_status === 'stale' || data.data_status === 'cached') {
                 if (cacheTextEl) cacheTextEl.textContent = staleCacheMessage(data.as_of);
             } else {
                 const formattedAsOf = formatDataAsOf(data.as_of);
                 if (cacheTextEl) {
                     cacheTextEl.textContent = formattedAsOf
-                        ? `BitInfoCharts data as of ${formattedAsOf}.`
-                        : 'BitInfoCharts distribution data loaded.';
+                        ? tr(`BitInfoCharts data as of ${formattedAsOf}.`, `BitInfoCharts 数据，截至 ${formattedAsOf}。`)
+                        : tr('BitInfoCharts distribution data loaded.', 'BitInfoCharts 分布数据已加载。');
                 }
             }
             document.getElementById('totalBtc').textContent = data.total_btc ? data.total_btc.toFixed(8) : '--';
@@ -1165,13 +1103,15 @@
             const sourceEl = document.getElementById('distributionSourceText');
             if (!sourceEl) return;
             if (status === 'unavailable') {
-                sourceEl.textContent = 'Source: BitInfoCharts (currently unavailable)';
+                sourceEl.textContent = tr('Source: BitInfoCharts (currently unavailable)', '来源：BitInfoCharts（暂时不可用）');
             } else if (status === 'static') {
-                sourceEl.textContent = 'Source: bundled BitInfoCharts data';
+                sourceEl.textContent = tr('Source: bundled BitInfoCharts data', '来源：内置的 BitInfoCharts 数据');
             } else if (status === 'stale' || status === 'cached') {
-                sourceEl.textContent = `Source: BitInfoCharts cached data${formatDataAsOf(asOf) ? ` (as of ${formatDataAsOf(asOf)})` : ''}`;
+                const asOfText = formatDataAsOf(asOf);
+                sourceEl.textContent = tr(`Source: BitInfoCharts cached data${asOfText ? ` (as of ${asOfText})` : ''}`,
+                    `来源：BitInfoCharts 缓存数据${asOfText ? `（截至 ${asOfText}）` : ''}`);
             } else {
-                sourceEl.textContent = 'Source: BitInfoCharts (updated daily)';
+                sourceEl.textContent = tr('Source: BitInfoCharts (updated daily)', '来源：BitInfoCharts（每日更新）');
             }
         }
 
@@ -1181,7 +1121,8 @@
 
             if (!Array.isArray(data)) {
                 const tr = document.createElement('tr');
-                tr.innerHTML = '<td colspan="3" class="text-muted py-3">Data unavailable</td>';
+                tr.innerHTML = '<td colspan="3" class="text-muted py-3"></td>';
+                tr.firstChild.textContent = window.InsightsView.tr('Data unavailable', '暂无数据');
                 tbody.appendChild(tr);
                 updateDistributionSourceUI('unavailable', null);
                 return;
@@ -1195,7 +1136,7 @@
                 const rankWidth = percentileRankBarWidth(row.percentile);
                 tr.innerHTML = `
                     <td>${row.tier}</td>
-                    <td>${row.percentile}</td>
+                    <td>${topLabel(row.percentile)}</td>
                     <td><div class="rank-bar" aria-hidden="true"><span class="rank-bar-fill" style="width: ${rankWidth};"></span></div></td>
                 `;
                 tbody.appendChild(tr);
@@ -1250,12 +1191,12 @@
         function updateFeesUI(data) {
             document.getElementById('totalFeesUSD').textContent = `$${data.total_fees_usd.toFixed(2)}`;
             document.getElementById('totalFeesBTC').textContent = data.total_fees_btc.toFixed(8);
-            document.getElementById('transactionCount').textContent = data.transaction_count.toLocaleString();
+            document.getElementById('transactionCount').textContent = data.transaction_count.toLocaleString('en-US');
             const external = data.external_count || 0;
             const subtext = document.getElementById('transactionCountSubtext');
             subtext.innerHTML = external > 0
-                ? `Incl. <a href="/#buys">${external} from other exchanges</a>`
-                : 'Tracked';
+                ? tr(`Incl. <a href="/#buys">${external} from other exchanges</a>`, `含 <a href="/#buys">${external} 笔来自其他交易所</a>`)
+                : tr('Tracked', '已追踪');
         }
 
         // Load Total Fees (TTL: 5 mins)
@@ -1286,89 +1227,10 @@
         let pnlChartInstance = null;
         let latestStatsPnlData = null;
         let latestWalletSummary = null;
-        let latestTradingStyleData = null;
-        let tradingStyleLanguage = 'en';
 
-        const TRADING_STYLE_I18N = {
-            en: {
-                title: 'Trading Style Analysis',
-                exportCsv: 'Export CSV',
-                tags: 'Style Tags:',
-                stats: 'Key Stats:',
-                method: 'Method:',
-                issues: 'Potential Issues:',
-                loadingRule: 'Loading rule-based analysis...',
-                loadFailed: 'Failed to load trading style analysis.',
-                statusRule: (t) => `Updated ${t}. Rule-based analysis loaded.`,
-                noIssue: 'No major issue flagged by rule-based diagnostics.',
-                statsEvents: 'Events',
-                statsRawFills: 'Raw fills',
-                statsSplitMerged: 'Split extras merged',
-                statsAvgEvent: 'Avg event',
-                statsWeightedAvg: 'Avg cost',
-                statsMedianInterval: 'Median interval',
-                statsHighZone: 'High-zone ratio',
-                statsLowZone: 'Low-zone ratio',
-                statsHighZoneUsd: 'High-zone USD',
-                statsLowZoneUsd: 'Low-zone USD',
-                statsBurst: 'Burst ratio',
-                days: 'days',
-                methodSplit: 'Same binance_order_id merged into one event.',
-                methodNoHindsight: 'Each event diagnostics use only event-time and prior events.',
-                csvExportStarted: 'CSV download started.',
-            },
-            zh: {
-                title: '交易风格分析',
-                exportCsv: '导出CSV',
-                tags: '风格标签：',
-                stats: '关键统计：',
-                method: '方法说明：',
-                issues: '潜在问题：',
-                loadingRule: '正在加载规则分析...',
-                loadFailed: '交易风格分析加载失败。',
-                statusRule: (t) => `更新于 ${t}。规则分析已加载。`,
-                noIssue: '规则分析未发现明显问题。',
-                statsEvents: '行为事件',
-                statsRawFills: '原始成交',
-                statsSplitMerged: '拆单合并数',
-                statsAvgEvent: '平均单次金额',
-                statsWeightedAvg: '平均成本',
-                statsMedianInterval: '中位间隔',
-                statsHighZone: '高位买入占比',
-                statsLowZone: '低位买入占比',
-                statsHighZoneUsd: '高位资金占比',
-                statsLowZoneUsd: '低位资金占比',
-                statsBurst: '密集交易占比',
-                days: '天',
-                methodSplit: '同一 binance_order_id 的拆分成交会合并为一个行为事件。',
-                methodNoHindsight: '每个事件只使用当时及之前的数据做诊断，不使用后续信息。',
-                csvExportStarted: 'CSV 下载已开始。',
-            }
-        };
-
-        const STYLE_TAG_ZH_MAP = {
-            'Dip Buyer': '逢低买入型',
-            'Momentum Chaser': '追涨型',
-            'High-cost Weighted': '高成本权重偏高',
-            'Fixed-size DCA': '固定金额定投型',
-            'Burst Trader': '密集交易型',
-            'Manual Dominant': '手动主导型',
-            'Balanced DCA': '均衡定投型',
-            'No Data': '暂无数据'
-        };
-
-        function setTextIfPresent(id, value) {
-            const el = document.getElementById(id);
-            if (el) el.textContent = value;
-        }
 
         function setRequiredText(id, value) {
             document.getElementById(id).textContent = value;
-        }
-
-        function setClassIfPresent(id, value) {
-            const el = document.getElementById(id);
-            if (el) el.className = value;
         }
 
         function performanceDateKey(value) {
@@ -1432,10 +1294,10 @@
             pnlChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: performanceLabels.map(d => new Date(d).toLocaleDateString('en-US')),
+                    labels: performanceLabels.map(d => new Date(d).toLocaleDateString(dateLocale())),
                     datasets: [
                         {
-                            label: 'Invested Capital',
+                            label: tr('Invested Capital', '投入本金'),
                             data: performanceInvested,
                             borderColor: '#8a8f97',
                             backgroundColor: 'rgba(138, 143, 151, 0.08)',
@@ -1446,7 +1308,7 @@
                             pointHoverRadius: 4
                         },
                         {
-                            label: 'Portfolio Value',
+                            label: tr('Portfolio Value', '持仓价值'),
                             data: performanceValue,
                             borderColor: '#f7931a',
                             backgroundColor: 'rgba(247, 147, 26, 0.08)',
@@ -1537,7 +1399,7 @@
             // Portfolio value (BTC * current price)
             if (walletData && walletData.total_btc && walletData.current_price) {
                 const portfolioValue = walletData.total_btc * walletData.current_price;
-                document.getElementById('portfolioValueUSD').textContent = `$${portfolioValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                document.getElementById('portfolioValueUSD').textContent = `$${portfolioValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
                 document.getElementById('totalBtcBalance').textContent = walletData.total_btc.toFixed(8);
                 
                 // Calculate PnL (Profit & Loss)
@@ -1552,10 +1414,10 @@
                     const pnlElement = document.getElementById('pnlAmount');
                     if (pnl >= 0) {
                         pnlElement.className = 'stats-metric-value metric-success';
-                        pnlElement.textContent = `+$${pnl.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                        pnlElement.textContent = `+$${pnl.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
                     } else {
                         pnlElement.className = 'stats-metric-value metric-danger';
-                        pnlElement.textContent = `-$${Math.abs(pnl).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                        pnlElement.textContent = `-$${Math.abs(pnl).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
                     }
                     
                     document.getElementById('pnlPercent').textContent = `${pnlPercent >= 0 ? '+' : ''}${pnlPercent.toFixed(2)}%`;
@@ -1565,13 +1427,13 @@
             // Average Buy Price (Cost Basis), Binance and other exchanges together
             const avgPrice = walletData ? (walletData.avg_buy_price || walletData.hot_wallet_avg_price) : 0;
             if (avgPrice > 0) {
-                document.getElementById('avgBuyPrice').textContent = `$${avgPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+                document.getElementById('avgBuyPrice').textContent = `$${avgPrice.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
                 const external = walletData.external_buy_count || 0;
                 const included = (walletData.etp_holdings || []).map(holding => holding.product);
-                if (external > 0) included.unshift(`${external} buy${external === 1 ? '' : 's'} from other exchanges`);
+                if (external > 0) included.unshift(tr(`${external} buy${external === 1 ? '' : 's'} from other exchanges`, `${external} 笔其他交易所买入`));
                 document.getElementById('avgBuyPriceSubtext').textContent = included.length
-                    ? `Cost basis · incl. ${included.join(' and ')}`
-                    : 'Cost Basis';
+                    ? tr(`Cost basis · incl. ${included.join(' and ')}`, `成本 · 含 ${included.join('和')}`)
+                    : tr('Cost Basis', '成本');
             }
         }
 
@@ -1612,187 +1474,6 @@
             }
         }
 
-        function formatPct(value) {
-            if (value === null || value === undefined || Number.isNaN(Number(value))) return '--';
-            return `${(Number(value) * 100).toFixed(1)}%`;
-        }
-
-        async function downloadTradingStyleCsv() {
-            const text = getTradingStyleText();
-            const url = `/api/stats/trading-style.csv?language=${encodeURIComponent(tradingStyleLanguage)}`;
-            try {
-                const response = await fetch(url);
-                if (!response.ok) {
-                    throw new Error(`CSV request failed: ${response.status}`);
-                }
-                const contentType = response.headers.get('content-type') || '';
-                if (!contentType.includes('text/csv')) {
-                    throw new Error('CSV response was not a CSV file');
-                }
-                const blob = await response.blob();
-                const downloadUrl = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = downloadUrl;
-                link.download = 'bitcoin-purchases.csv';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-                URL.revokeObjectURL(downloadUrl);
-                notyf.success(text.csvExportStarted);
-            } catch (error) {
-                console.error('Failed to export CSV:', error);
-                notyf.error(text.loadFailed);
-            }
-        }
-
-        function getTradingStyleText() {
-            return TRADING_STYLE_I18N[tradingStyleLanguage] || TRADING_STYLE_I18N.en;
-        }
-
-        function localizeStyleTag(tag) {
-            if (tradingStyleLanguage !== 'zh') return tag;
-            return STYLE_TAG_ZH_MAP[tag] || tag;
-        }
-
-        function localizeIssue(item) {
-            if (tradingStyleLanguage !== 'zh') return item;
-            const titleMap = {
-                'Limited sample size': '样本量有限',
-                'Possible high-price chasing': '可能存在高位追涨',
-                'High-cost basis from larger high-zone buys': '高位大额买入抬高成本',
-                'Low-zone count overstates deployed capital': '低位次数高估了资金投入',
-                'Average cost still mid-to-high': '平均成本仍处于中高位',
-                'Larger size at higher prices': '高位加大仓位',
-                'High burst frequency': '交易过于密集',
-                'Concentrated single-event risk': '单笔集中风险偏高',
-                'Inconsistent sizing': '仓位大小波动较大',
-                'Split fills detected': '检测到拆分成交',
-                'No transactions': '暂无交易',
-            };
-            const detailMap = {
-                'Behavior interpretation confidence is limited because the event count is still small.': '行为解读的置信度有限，因为行为事件数量仍然偏少。',
-                'A large share of buys happened near the top of your historical range at the moment of execution.': '有较高比例的买入发生在当时历史区间的高位附近。',
-                'High-zone buys are a much larger share of deployed capital than of event count, which keeps average cost elevated.': '高位买入在资金占比上明显高于次数占比，因此平均成本仍被抬高。',
-                'Many buys occurred in lower zones, but a smaller share of total USD was deployed there, so average cost repairs slowly.': '很多买入发生在低位区间，但投入资金占比没有同样高，所以平均成本下降较慢。',
-                'Your average cost is still high relative to your observed buy range despite frequent lower-zone entries.': '尽管低位买入次数较多，你的平均成本相对自己的买入价格区间仍然偏高。',
-                'Position size tends to increase when your own observed price range is already in upper zones.': '在你自己历史观察区间偏高时，仓位规模倾向于增大。',
-                'Many trades happen within 48 hours of each other, which may indicate reactive execution.': '很多交易发生在48小时内，可能存在反应式执行。',
-                'Your largest event contributes over 35% of total invested amount.': '你最大的一次行为事件占总投入金额超过35%。',
-                'Sizing volatility is high, making risk and outcome attribution harder.': '仓位波动较大，会增加风险控制和结果归因难度。',
-                'Some orders were split into multiple fills and have been merged into single behavior events for this analysis.': '部分订单被拆分成交，本分析已将其合并为单个行为事件。',
-                'No successful buy transaction found.': '未发现成功买入交易。',
-            };
-            return {
-                ...item,
-                title: titleMap[item.title] || item.title,
-                detail: detailMap[item.detail] || item.detail,
-            };
-        }
-
-        function applyTradingStyleLanguageUI() {
-            const text = getTradingStyleText();
-            const setText = (id, value) => {
-                const el = document.getElementById(id);
-                if (el) el.textContent = value;
-            };
-            setText('tradingStyleTitle', text.title);
-            setText('exportStyleCsvBtn', text.exportCsv);
-            setText('tradingStyleLabelTags', text.tags);
-            setText('tradingStyleLabelStats', text.stats);
-            setText('tradingStyleLabelMethod', text.method);
-            setText('tradingStyleLabelIssues', text.issues);
-            document.getElementById('tradingStyleLangEn')?.classList.toggle('active', tradingStyleLanguage === 'en');
-            document.getElementById('tradingStyleLangZh')?.classList.toggle('active', tradingStyleLanguage === 'zh');
-        }
-
-        function updateTradingStyleUI(payload) {
-            latestTradingStyleData = payload;
-            const text = getTradingStyleText();
-            const analysis = payload?.analysis_data || {};
-            const summary = analysis.summary || {};
-            const tags = analysis.style_tags || [];
-            const issues = analysis.issues || [];
-            const method = analysis.method_constraints || {};
-
-            const eventCount = Number(summary.behavior_event_count || 0);
-            const rawFillCount = Number(summary.raw_fill_count || 0);
-            const splitExtras = Number(summary.split_fill_extra_count || 0);
-            const avgEventUsd = Number(summary.avg_event_usd || 0);
-            const weightedAvgBuy = Number(summary.weighted_avg_buy_price_usd || 0);
-            const medianIntervalDays = summary.median_interval_days;
-
-            document.getElementById('tradingStyleTags').textContent = tags.length ? tags.map(localizeStyleTag).join(', ') : '--';
-            document.getElementById('tradingStyleStats').textContent = [
-                `${text.statsEvents}: ${eventCount}`,
-                `${text.statsRawFills}: ${rawFillCount}`,
-                `${text.statsSplitMerged}: ${splitExtras}`,
-                `${text.statsAvgEvent}: $${avgEventUsd.toLocaleString(undefined, { maximumFractionDigits: 2 })}`,
-                `${text.statsWeightedAvg}: ${weightedAvgBuy > 0 ? `$${weightedAvgBuy.toLocaleString(undefined, { maximumFractionDigits: 0 })}` : '--'}`,
-                `${text.statsMedianInterval}: ${medianIntervalDays == null ? '--' : Number(medianIntervalDays).toFixed(2)} ${text.days}`,
-                `${text.statsHighZone}: ${formatPct(summary.high_zone_buy_ratio)}`,
-                `${text.statsLowZone}: ${formatPct(summary.low_zone_buy_ratio)}`,
-                `${text.statsHighZoneUsd}: ${formatPct(summary.high_zone_usd_ratio)}`,
-                `${text.statsLowZoneUsd}: ${formatPct(summary.low_zone_usd_ratio)}`,
-                `${text.statsBurst}: ${formatPct(summary.burst_trading_ratio)}`
-            ].join(' | ');
-
-            const methodText = [
-                tradingStyleLanguage === 'zh' ? text.methodSplit : (method.split_fill_handling || text.methodSplit),
-                tradingStyleLanguage === 'zh' ? text.methodNoHindsight : (method.no_hindsight || text.methodNoHindsight)
-            ].join(' ');
-            document.getElementById('tradingStyleMethod').textContent = methodText;
-
-            const issuesEl = document.getElementById('tradingStyleIssues');
-            issuesEl.innerHTML = '';
-            if (!issues.length) {
-                const li = document.createElement('li');
-                li.textContent = text.noIssue;
-                issuesEl.appendChild(li);
-            } else {
-                issues.forEach((rawItem) => {
-                    const item = localizeIssue(rawItem);
-                    const li = document.createElement('li');
-                    const severity = item.severity ? `[${String(item.severity).toUpperCase()}] ` : '';
-                    li.textContent = `${severity}${item.title}: ${item.detail}`;
-                    issuesEl.appendChild(li);
-                });
-            }
-
-            const statusEl = document.getElementById('tradingStyleStatus');
-            const generatedAt = payload?.generated_at ? new Date(payload.generated_at).toLocaleString() : '';
-            statusEl.textContent = text.statusRule(generatedAt);
-        }
-
-        async function loadTradingStyle(forceRefresh = false) {
-            const cacheKey = `stats_trading_style_${tradingStyleLanguage}`;
-            const ttlMinutes = 10;
-            try {
-                const cached = loadFromCache(cacheKey);
-                if (!forceRefresh && isCacheValid(cached, ttlMinutes)) {
-                    updateTradingStyleUI(cached.data);
-                    return;
-                }
-
-                if (cached) {
-                    updateTradingStyleUI(cached.data);
-                }
-
-                const response = await fetch(
-                    `/api/stats/trading-style?language=${encodeURIComponent(tradingStyleLanguage)}`
-                );
-                const data = await response.json();
-                saveToCache(cacheKey, data);
-                updateTradingStyleUI(data);
-            } catch (error) {
-                console.error('Error loading trading style analysis:', error);
-                const statusEl = document.getElementById('tradingStyleStatus');
-                if (statusEl) {
-                    statusEl.textContent = getTradingStyleText().loadFailed;
-                }
-            }
-        }
-
-
         // The four questions
         const INSIGHTS_TTL_MINUTES = 10;
         let insightWindow = 'regular';
@@ -1800,7 +1481,6 @@
         let latestInsights = null;
         let timingChartInstance = null;
         let monthlyChartInstance = null;
-        const IV = window.InsightsView;
 
         function themeToken(name) {
             return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1809,7 +1489,8 @@
         function formatDay(iso) {
             if (!iso) return '--';
             const date = new Date(`${String(iso).slice(0, 10)}T00:00:00Z`);
-            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+            // Chinese dates as 2026/9/26: "2026年9月26日" breaks one character per line in narrow table columns
+            return date.toLocaleDateString(dateLocale(), { year: 'numeric', month: pageLang === 'zh' ? 'numeric' : 'short', day: 'numeric', timeZone: 'UTC' });
         }
 
         function formatSignedPct(value, digits = 1) {
@@ -1877,16 +1558,20 @@
             tbody.appendChild(tr);
         }
 
+        function renderWindowButtons() {
+            document.querySelectorAll('#insightWindowOptions [data-window]').forEach((btn) => {
+                btn.setAttribute('aria-pressed', String(btn.dataset.window === insightWindow));
+            });
+        }
+
         function renderInsightWindow(timing) {
             const options = document.getElementById('insightWindowOptions');
             const label = document.getElementById('insightWindowLabel');
             const note = document.getElementById('insightWindowNote');
-            options.querySelectorAll('[data-window]').forEach((btn) => {
-                btn.setAttribute('aria-pressed', String(btn.dataset.window === insightWindow));
-            });
+            renderWindowButtons();
             if (!timing?.available) {
                 options.hidden = true;
-                label.textContent = 'Questions 1 and 2 count from your first buy';
+                label.textContent = tr('Questions 1 and 2 count from your first buy', '问题 1 和 2 从你的第一笔买入算起');
                 note.textContent = '';
                 return;
             }
@@ -1896,10 +1581,11 @@
             const oneStart = w.regular_start === w.first_buy;
             options.hidden = oneStart;
             label.textContent = oneStart
-                ? `Questions 1 and 2 count from your first buy, ${formatDay(w.first_buy)}`
-                : 'Questions 1 and 2 count from';
+                ? tr(`Questions 1 and 2 count from your first buy, ${formatDay(w.first_buy)}`, `问题 1 和 2 从你的第一笔买入（${formatDay(w.first_buy)}）算起`)
+                : tr('Questions 1 and 2 count from', '问题 1 和 2 算起于');
             note.textContent = w.excluded_buys > 0
-                ? `Left out: ${w.excluded_buys} earlier buy${w.excluded_buys === 1 ? '' : 's'} (${IV.usd(w.excluded_usd)}) before a pause of more than 60 days.`
+                ? tr(`Left out: ${w.excluded_buys} earlier buy${w.excluded_buys === 1 ? '' : 's'} (${IV.usd(w.excluded_usd)}) before a pause of more than 60 days.`,
+                    `未计入：中断超过 60 天之前的 ${w.excluded_buys} 笔更早的买入（${IV.usd(w.excluded_usd)}）。`)
                 : '';
         }
 
@@ -1909,26 +1595,30 @@
             tbody.innerHTML = '';
             const method = document.getElementById('timingMethod');
             if (!timing?.available) {
-                emptyRow(tbody, 5, timing?.message || 'Not available yet.');
+                emptyRow(tbody, 5, IV.label(timing?.message || 'Not available yet.'));
                 method.textContent = '';
                 return;
             }
             tbody.appendChild(tableRow([
-                'What you did', String(timing.buys), IV.usd(timing.avg_cost_usd), IV.btc(timing.btc), '—'
+                tr('What you did', '你的实际买入'), String(timing.buys), IV.usd(timing.avg_cost_usd), IV.btc(timing.btc), '—'
             ], 'is-you'));
             timing.benchmarks.forEach((b) => {
                 const tone = Math.abs(b.cost_diff_pct) < 0.5 ? null : (b.cost_diff_pct > 0 ? 'bad' : 'good');
+                const gap = `${Math.abs(b.cost_diff_pct).toFixed(1)}%`;
                 const words = Math.abs(b.cost_diff_pct) < 0.5
-                    ? 'about the same'
-                    : `${Math.abs(b.cost_diff_pct).toFixed(1)}% ${b.cost_diff_pct > 0 ? 'more' : 'less'}`;
+                    ? tr('about the same', '差不多')
+                    : tr(`${gap} ${b.cost_diff_pct > 0 ? 'more' : 'less'}`, `${b.cost_diff_pct > 0 ? '贵' : '便宜'} ${gap}`);
                 tbody.appendChild(tableRow([
-                    b.label, String(b.buys), IV.usd(b.avg_cost_usd), IV.btc(b.btc), toneSpan(words, tone)
+                    IV.label(b.label), String(b.buys), IV.usd(b.avg_cost_usd), IV.btc(b.btc), toneSpan(words, tone)
                 ]));
             });
             const w = timing.window;
-            method.textContent = `All rows spend the same ${IV.usd(timing.invested_usd)} that you put in from ${formatDay(w.start)} to ${formatDay(w.end)}. ` +
+            method.textContent = tr(`All rows spend the same ${IV.usd(timing.invested_usd)} that you put in from ${formatDay(w.start)} to ${formatDay(w.end)}. ` +
                 `"Every day" splits it evenly over the ${w.days} days, at each day's close; "once a week" over every seventh day; "all on the first day" buys at ${formatDay(w.start)}'s close. ` +
-                `Prices run to ${formatDay(w.prices_through)}. Fees are left out of every row: question 4 covers them. ETP holdings are not single buys, so they are left out too.`;
+                `Prices run to ${formatDay(w.prices_through)}. Fees are left out of every row: question 4 covers them. ETP holdings are not single buys, so they are left out too.`,
+                `每一行都花同样的 ${IV.usd(timing.invested_usd)}，也就是你从 ${formatDay(w.start)} 到 ${formatDay(w.end)} 投入的钱。` +
+                `“每天买”把它平均分到 ${w.days} 天，按每天的收盘价买；“每周买一次”分到每第七天；“第一天全部买入”按 ${formatDay(w.start)} 的收盘价买。` +
+                `价格截至 ${formatDay(w.prices_through)}。每一行都不算手续费，手续费见问题 4。ETP 持仓不是一笔笔的买入，所以也不算在内。`);
         }
 
         // Two bars split by the metric's bands, cheapest on the left: where your
@@ -1951,9 +1641,9 @@
                 const strength = dearCount <= 1 ? 45 : 30 + step * (20 / (dearCount - 1));
                 return `color-mix(in srgb, var(--dashboard-danger) ${strength}%, var(--dashboard-card-bg-solid))`;
             };
-            const shown = bands.map((b, i) => ({ ...b, colour: colour(i) }))
+            const shown = bands.map((b, i) => ({ ...b, label: IV.label(b.label), colour: colour(i) }))
                 .filter((b) => b.your_usd_share > 0 || b.market_day_share > 0);
-            [['Your money', 'your_usd_share'], ['All days', 'market_day_share']].forEach(([label, key]) => {
+            [[tr('Your money', '你的钱'), 'your_usd_share'], [tr('All days', '所有天'), 'market_day_share']].forEach(([label, key]) => {
                 const row = document.createElement('div');
                 row.className = 'insight-mix-row';
                 const name = document.createElement('span');
@@ -1987,7 +1677,7 @@
             });
             const note = document.createElement('span');
             note.className = 'insight-mix-note';
-            note.textContent = 'Cheapest on the left:';
+            note.textContent = tr('Cheapest on the left:', '左边最便宜：');
             legend.prepend(note);
             box.appendChild(legend);
         }
@@ -2000,36 +1690,41 @@
             tbody.innerHTML = '';
             const method = document.getElementById('valuationMethod');
             if (!valuation?.available) {
-                setHeadline('insightValuation', 'valuationHeadline', { text: valuation?.message || 'Not available yet.', tone: 'neutral' }, 'valuationDetail');
+                setHeadline('insightValuation', 'valuationHeadline', { text: IV.label(valuation?.message || 'Not available yet.'), tone: 'neutral' }, 'valuationDetail');
                 setRequiredText('valuationMonthlyHeadline', '');
                 renderValuationMix(null);
-                emptyRow(tbody, 3, valuation?.message || 'Not available yet.');
+                emptyRow(tbody, 3, IV.label(valuation?.message || 'Not available yet.'));
                 method.textContent = '';
                 return;
             }
             const metric = valuation.metrics[insightMetric];
+            const name = IV.label(metric.label);
             setHeadline('insightValuation', 'valuationHeadline', metric.available
                 ? IV.valuationHeadline(metric)
-                : { text: `No ${metric.label} readings for your buys yet.`, tone: 'neutral' }, 'valuationDetail');
+                : { text: tr(`No ${name} readings for your buys yet.`, `你的买入还没有 ${name} 读数。`), tone: 'neutral' }, 'valuationDetail');
             renderValuationMix(metric);
             const monthly = IV.monthlyHeadline(valuation.monthly);
             setRequiredText('valuationMonthlyHeadline', monthly ? monthly.text : '');
-            setRequiredText('valuationBandHeader', metric.label);
-            setRequiredText('valuationCheapLabel', metric.cheap.label);
+            setRequiredText('valuationBandHeader', name);
+            setRequiredText('valuationCheapLabel', IV.label(metric.cheap.label));
             setRequiredText('valuationCheapShare', metric.available ? IV.valuationCheapShare(metric) : '');
             metric.bands.forEach((band) => {
                 tbody.appendChild(tableRow([
-                    band.label,
+                    IV.label(band.label),
                     shareCell(band.your_usd_share, 'yours'),
                     shareCell(band.market_day_share, 'market'),
                 ], band.cheap ? 'insight-band-cheap' : ''));
             });
+            const covered = IV.share(metric.covered_usd_share);
             const coverage = metric.covered_usd_share < 0.995
-                ? ` ${IV.share(metric.covered_usd_share)} of your money has a ${metric.label} reading; the rest is left out.`
+                ? tr(` ${covered} of your money has a ${name} reading; the rest is left out.`, `你 ${covered} 的钱有 ${name} 读数，其余的没算进来。`)
                 : '';
-            method.textContent = `Each buy is placed by the reading of the day before it, the latest one known when you bought, and each market day is placed the same way. ` +
+            method.textContent = tr(`Each buy is placed by the reading of the day before it, the latest one known when you bought, and each market day is placed the same way. ` +
                 `The answer compares the average reading of your money, each buy weighted by what you put in, with the average reading of the days; a gap under 5% counts as about the same. ` +
-                `"Cheap" means ${metric.cheap.label}.${coverage} AHR999 bands follow the strategy's fixed tiers. MVRV is market value over realized value. Fear & Greed is alternative.me's index.`;
+                `"Cheap" means ${metric.cheap.label}.${coverage} AHR999 bands follow the strategy's fixed tiers. MVRV is market value over realized value. Fear & Greed is alternative.me's index.`,
+                `每笔买入按它前一天的读数归类，那是你买入时已知的最新读数；每个市场日也这样归类。` +
+                `结论比较的是你的钱的平均读数（每笔按投入金额加权）和所有天的平均读数；差距小于 5% 算差不多。` +
+                `“便宜”指${IV.label(metric.cheap.label)}。${coverage}AHR999 的档位沿用策略的固定档位。MVRV 是市值除以已实现市值。恐惧贪婪指数来自 alternative.me。`);
         }
 
         function renderOwnBuys(ownBuys) {
@@ -2039,11 +1734,11 @@
             (ownBuys?.groups || []).filter((g) => g.count > 0).forEach((g) => {
                 const tone = g.vs_30d_avg_pct === null ? null : (g.vs_30d_avg_pct < 0 ? 'good' : 'bad');
                 groups.appendChild(tableRow([
-                    g.label, String(g.count), IV.usd(g.usd), g.avg_cost_usd ? IV.usd(g.avg_cost_usd) : '--',
+                    IV.label(g.label), String(g.count), IV.usd(g.usd), g.avg_cost_usd ? IV.usd(g.avg_cost_usd) : '--',
                     toneSpan(formatSignedPct(g.vs_30d_avg_pct), tone)
                 ]));
             });
-            if (!groups.children.length) emptyRow(groups, 5, 'No buys yet.');
+            if (!groups.children.length) emptyRow(groups, 5, IV.label('No buys yet.'));
             const list = document.getElementById('ownBuysList');
             list.innerHTML = '';
             (ownBuys?.buys || []).forEach((b) => {
@@ -2054,7 +1749,7 @@
                     formatReading(b.ahr999, 2), formatReading(b.mvrv, 2), formatReading(b.fear_greed, 0)
                 ]));
             });
-            if (!list.children.length) emptyRow(list, 8, 'You have not made any buys of your own yet.');
+            if (!list.children.length) emptyRow(list, 8, tr('You have not made any buys of your own yet.', '你还没有自己买过。'));
         }
 
         function renderCosts(costs) {
@@ -2067,7 +1762,7 @@
                     v.fee_bps === null ? '--' : IV.bpsAsPct(v.fee_bps)
                 ]));
             });
-            if (!tbody.children.length) emptyRow(tbody, 5, 'No buys yet.');
+            if (!tbody.children.length) emptyRow(tbody, 5, IV.label('No buys yet.'));
         }
 
         function chartBase() {
@@ -2085,24 +1780,29 @@
             return value >= 1000 ? `$${(value / 1000).toFixed(0)}k` : `$${value}`;
         }
 
+        // A chart inside a closed "Show how" panel is drawn when the panel opens, not before
+        function isOpen(canvasId) {
+            return Boolean(document.getElementById(canvasId).closest('details')?.open);
+        }
+
         function renderInsightCharts() {
             if (!latestInsights || typeof Chart === 'undefined') return;
             const c = chartBase();
             const narrow = window.matchMedia('(max-width: 575px)').matches;
             const axis = { ticks: { color: c.muted, maxTicksLimit: narrow ? 4 : 6, maxRotation: 0, autoSkipPadding: 12 }, grid: { color: c.grid } };
-            const shortDay = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+            const shortDay = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(dateLocale(), { month: 'short', year: 'numeric', timeZone: 'UTC' });
             const timing = latestInsights.timing;
             if (timingChartInstance) { timingChartInstance.destroy(); timingChartInstance = null; }
-            if (timing?.available) {
+            if (timing?.available && isOpen('timingChart')) {
                 const s = timing.series;
                 timingChartInstance = new Chart(document.getElementById('timingChart'), {
                     type: 'line',
                     data: {
                         labels: s.dates.map(formatDay),
                         datasets: [
-                            { label: 'Your average cost', data: s.your_avg_cost, borderColor: c.btc, borderWidth: 2, pointRadius: 0, tension: 0 },
-                            { label: 'Average cost buying every day', data: s.plain_dca_avg_cost, borderColor: c.text, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, tension: 0 },
-                            { label: 'BTC price', data: s.price, borderColor: c.faint, borderWidth: 1, pointRadius: 0, tension: 0 },
+                            { label: tr('Your average cost', '你的平均成本'), data: s.your_avg_cost, borderColor: c.btc, borderWidth: 2, pointRadius: 0, tension: 0 },
+                            { label: tr('Average cost buying every day', '每天买的平均成本'), data: s.plain_dca_avg_cost, borderColor: c.text, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0, tension: 0 },
+                            { label: tr('BTC price', 'BTC 价格'), data: s.price, borderColor: c.faint, borderWidth: 1, pointRadius: 0, tension: 0 },
                         ]
                     },
                     options: {
@@ -2122,13 +1822,13 @@
             }
             const valuation = latestInsights.valuation;
             if (monthlyChartInstance) { monthlyChartInstance.destroy(); monthlyChartInstance = null; }
-            if (valuation?.available && valuation.monthly.length) {
+            if (valuation?.available && valuation.monthly.length && isOpen('valuationMonthlyChart')) {
                 monthlyChartInstance = new Chart(document.getElementById('valuationMonthlyChart'), {
                     data: {
                         labels: valuation.monthly.map((m) => IV.monthName(m.month)),
                         datasets: [
-                            { type: 'bar', label: 'Money put in', data: valuation.monthly.map((m) => m.usd), backgroundColor: c.bar, yAxisID: 'y', order: 2 },
-                            { type: 'line', label: 'AHR999, monthly average', data: valuation.monthly.map((m) => m.ahr999_avg), borderColor: c.text, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 2, yAxisID: 'ahr', order: 1 },
+                            { type: 'bar', label: tr('Money put in', '投入的钱'), data: valuation.monthly.map((m) => m.usd), backgroundColor: c.bar, yAxisID: 'y', order: 2 },
+                            { type: 'line', label: tr('AHR999, monthly average', 'AHR999 月平均'), data: valuation.monthly.map((m) => m.ahr999_avg), borderColor: c.text, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 2, yAxisID: 'ahr', order: 1 },
                         ]
                     },
                     options: {
@@ -2161,7 +1861,24 @@
             renderInsightCharts();
         }
 
+        function otherWindow() {
+            return insightWindow === 'regular' ? 'all' : 'regular';
+        }
+
+        // Fetch the window that is not shown, so switching to it needs no wait
+        async function prefetchInsights(windowMode, forceRefresh = false) {
+            const cacheKey = `stats_insights_${windowMode}`;
+            if (!forceRefresh && isCacheValid(loadFromCache(cacheKey), INSIGHTS_TTL_MINUTES)) return;
+            try {
+                const response = await fetch(`/api/stats/insights?window=${encodeURIComponent(windowMode)}`);
+                if (response.ok) saveToCache(cacheKey, await response.json());
+            } catch (error) {
+                console.error('Error prefetching insights:', error);
+            }
+        }
+
         async function loadInsights(forceRefresh = false) {
+            const requested = insightWindow;
             const cacheKey = `stats_insights_${insightWindow}`;
             try {
                 const cached = loadFromCache(cacheKey);
@@ -2174,13 +1891,13 @@
                 if (!response.ok) throw new Error(`Insights request failed: ${response.status}`);
                 const data = await response.json();
                 saveToCache(cacheKey, data);
-                updateInsightsUI(data);
+                if (requested === insightWindow) updateInsightsUI(data);
                 return { ok: true };
             } catch (error) {
                 console.error('Error loading insights:', error);
                 if (!latestInsights) {
                     ['timingHeadline', 'valuationHeadline', 'ownBuysHeadline', 'costsHeadline'].forEach((id) => {
-                        setRequiredText(id, 'Could not load this right now. Try Refresh in a moment.');
+                        setRequiredText(id, tr('Could not load this right now. Try Refresh in a moment.', '现在加载不了，稍后点刷新再试。'));
                     });
                 }
                 return { ok: false, error };
@@ -2191,7 +1908,6 @@
         document.addEventListener('DOMContentLoaded', async () => {
             const currentTheme = document.documentElement.getAttribute('data-bs-theme') || 'light';
             updateThemeToggleButton(currentTheme);
-            applyTradingStyleLanguageUI();
             const themeBtn = document.getElementById('themeToggleBtn');
             if (themeBtn) {
                 themeBtn.addEventListener('click', () => {
@@ -2205,41 +1921,40 @@
             loadFees();
             loadWalletBalance();
             loadChart();
-            loadTradingStyle(false);
-            loadInsights(false);
+            loadInsights(false).then(() => prefetchInsights(otherWindow()));
 
             document.querySelectorAll('#insightWindowOptions [data-window]').forEach((btn) => {
-                btn.addEventListener('click', async () => {
+                btn.addEventListener('click', () => {
                     if (insightWindow === btn.dataset.window) return;
                     insightWindow = btn.dataset.window;
-                    await loadInsights(false);
+                    // Show the tap at once; redraw the cards after the browser has painted it
+                    renderWindowButtons();
+                    requestAnimationFrame(() => setTimeout(() => loadInsights(false)));
                 });
             });
+            document.querySelectorAll('.insight-evidence').forEach((panel) => {
+                panel.addEventListener('toggle', () => { if (panel.open) renderInsightCharts(); });
+            });
+            const langBtn = document.getElementById('langToggleBtn');
+            if (langBtn) {
+                langBtn.addEventListener('click', () => {
+                    pageLang = pageLang === 'zh' ? 'en' : 'zh';
+                    try { localStorage.setItem(LANG_STORAGE_KEY, pageLang); } catch (e) {}
+                    applyStaticLanguage();
+                    if (latestInsights) updateInsightsUI(latestInsights);
+                    loadPercentile();
+                    loadDistribution();
+                    loadFees();
+                    loadWalletBalance();
+                    loadChart();
+                });
+            }
             document.querySelectorAll('#valuationMetricOptions [data-metric]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     insightMetric = btn.dataset.metric;
                     if (latestInsights) renderValuation(latestInsights.valuation);
                 });
             });
-
-            const langEnBtn = document.getElementById('tradingStyleLangEn');
-            const langZhBtn = document.getElementById('tradingStyleLangZh');
-            if (langEnBtn) {
-                langEnBtn.addEventListener('click', async () => {
-                    if (tradingStyleLanguage === 'en') return;
-                    tradingStyleLanguage = 'en';
-                    applyTradingStyleLanguageUI();
-                    await loadTradingStyle(false);
-                });
-            }
-            if (langZhBtn) {
-                langZhBtn.addEventListener('click', async () => {
-                    if (tradingStyleLanguage === 'zh') return;
-                    tradingStyleLanguage = 'zh';
-                    applyTradingStyleLanguageUI();
-                    await loadTradingStyle(false);
-                });
-            }
 
             const refreshStatsBtn = document.getElementById('refreshStatsBtn');
             if (refreshStatsBtn) {
@@ -2255,8 +1970,7 @@
                         loadFees(true),
                         loadWalletBalance(true),
                         loadChart(true),
-                        loadTradingStyle(true),
-                        loadInsights(true)
+                        loadInsights(true).then((result) => { prefetchInsights(otherWindow(), true); return result; })
                     ]);
 
                     btn.disabled = false;
@@ -2268,21 +1982,15 @@
                         return result.value && result.value.ok === false;
                     });
                     if (failed.length) {
-                        notyf.error('Some stats failed to refresh');
+                        notyf.error(tr('Some stats failed to refresh', '部分数据刷新失败'));
                     } else if (refreshResults.some((result) => result.status === 'fulfilled' && result.value?.stale)) {
-                        notyf.error('Stats refreshed with stale BitInfoCharts data');
+                        notyf.error(tr('Stats refreshed with stale BitInfoCharts data', '已刷新，但 BitInfoCharts 数据是旧的'));
                     } else {
-                        notyf.success('Stats refreshed');
+                        notyf.success(tr('Stats refreshed', '已刷新'));
                     }
                 });
             }
 
-            const exportStyleCsvBtn = document.getElementById('exportStyleCsvBtn');
-            if (exportStyleCsvBtn) {
-                exportStyleCsvBtn.addEventListener('click', async () => {
-                    await downloadTradingStyleCsv();
-                });
-            }
         });
     </script>
 </body>
