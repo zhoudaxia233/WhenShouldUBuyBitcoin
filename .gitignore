@@ -38,6 +38,9 @@ __pycache__
 # Database
 dca.db
 
+# Server runtime data (docker-compose mounts ./data)
+/data/
+
 # Generated static analysis output
 docs/data/*
 docs/charts/*
