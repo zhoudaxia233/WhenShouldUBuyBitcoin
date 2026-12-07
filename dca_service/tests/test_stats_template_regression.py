@@ -42,7 +42,10 @@ def test_performance_chart_has_mobile_safe_wrapper_and_legend_config():
     html = _load_stats_template()
     assert 'class="pnl-chart-wrap"' in html
     assert ".pnl-chart-wrap {" in html
-    assert "height: 400px;" in html
+    # On desktop the chart fills the card beside the distribution table, never below 360px
+    wrap = html[html.index(".pnl-chart-wrap {"):]
+    wrap = wrap[:wrap.index("}")]
+    assert "flex: 1 1 auto;" in wrap and "min-height: 360px;" in wrap
     assert "height: 340px;" in html
     assert "const isMobileViewport = window.matchMedia('(max-width: 575px)').matches;" in html
     assert "display: !isMobileViewport" in html
@@ -181,7 +184,7 @@ def test_insights_asks_four_questions_each_with_its_evidence_one_click_away():
 
     for card_id, question in [
         ("insightTiming", "Did your timing beat buying every day?"),
-        ("insightValuation", "Did your money go in when bitcoin was cheap?"),
+        ("insightValuation", "Did more of your money go in when bitcoin was cheaper?"),
         ("insightOwnBuys", "Did your own buys beat the scheduled ones?"),
         ("insightCosts", "What do fees cost you?"),
     ]:
@@ -190,6 +193,25 @@ def test_insights_asks_four_questions_each_with_its_evidence_one_click_away():
         assert 'class="insight-headline"' in card
         assert '<details class="insight-evidence">' in card
         assert "<summary>Show how this is worked out</summary>" in card
+        # The yes/no answer is spelled out, not left to the colour of the edge
+        assert 'class="insight-verdict"' in card
+
+
+def test_insights_valuation_shows_where_the_money_and_the_days_fell():
+    html = _load_stats_template()
+    card = _between(html, 'id="insightValuation"', "</section>")
+    head = _between(card, 'class="insight-card-head"', 'class="insight-headline"')
+
+    # The metric switch sits in the card's header row, not on a line of its own
+    assert 'id="valuationMetricOptions"' in head
+    assert 'id="valuationMix"' in card
+    assert card.index('id="valuationMix"') < card.index('<details class="insight-evidence">')
+    # The cheapest-month sentence is evidence, next to its chart
+    evidence = _between(card, '<details class="insight-evidence">', "</details>")
+    assert 'id="valuationMonthlyHeadline"' in evidence
+    render = _between(html, "function renderValuationMix(", "function renderValuation(")
+    assert "var(--dashboard-success)" in render and "var(--dashboard-danger)" in render
+    assert re.search(r"#[0-9a-fA-F]{3,6}\b", render) is None
 
 
 def test_insights_questions_come_before_rank_and_old_rules():
@@ -307,3 +329,11 @@ def test_distribution_current_row_highlight_is_reapplied_after_percentile_loads(
     assert "tr.dataset.percentile = String(row.percentile || '').trim();" in html
     assert "row.classList.toggle('current-rank-row', row.dataset.percentile === currentPercentile);" in html
 
+
+
+def test_insights_dates_stay_english_on_a_phone_set_to_another_language():
+    # A zh-CN phone turned "Nov 1, 2025" into "2025年11月1日" inside an English sentence
+    html = _load_stats_template()
+
+    assert "toLocaleDateString(undefined" not in html
+    assert "toLocaleDateString()" not in html

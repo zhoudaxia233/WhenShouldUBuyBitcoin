@@ -182,6 +182,22 @@ def test_valuation_reads_the_previous_days_close(client: TestClient, session: Se
     assert _band(fear_greed, "extreme_greed")["your_usd_share"] == pytest.approx(0.5)
 
 
+def test_valuation_averages_the_reading_by_money_and_by_day(client: TestClient, session: Session, tmp_path):
+    d0 = date(2025, 3, 1)
+    closes = _days(d0, 4, 100.0)
+    ahr = {d0: 0.40, d0 + timedelta(1): 0.80, d0 + timedelta(2): 0.60, d0 + timedelta(3): 0.60}
+    metrics = _write_market(tmp_path, closes, ahr=ahr)
+    # 03-02 reads 03-01 (0.40) with $300; 03-04 reads 03-03 (0.60) with $100
+    _buy(session, d0 + timedelta(1), 300.0, 3.0)
+    _buy(session, d0 + timedelta(3), 100.0, 1.0)
+
+    ahr999 = _get(client, metrics)["valuation"]["metrics"]["ahr999"]
+
+    assert ahr999["your_avg"] == pytest.approx((300 * 0.40 + 100 * 0.60) / 400)
+    # Window 03-02..03-04 reads 03-01..03-03: 0.40, 0.80, 0.60
+    assert ahr999["market_avg"] == pytest.approx((0.40 + 0.80 + 0.60) / 3)
+
+
 def test_valuation_lists_money_per_month_with_that_months_reading(client: TestClient, session: Session, tmp_path):
     closes = _days(date(2025, 1, 31), 30, 100.0)
     ahr = {day: (0.5 if day.month == 1 else 0.7) for day in closes}

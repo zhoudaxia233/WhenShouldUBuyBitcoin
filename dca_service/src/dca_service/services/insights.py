@@ -321,12 +321,15 @@ def _valuation(rows: List[dict], window: dict, market: Market) -> dict:
         cheap_days = 0
         read_usd = 0.0
         read_days = 0
+        usd_weighted_sum = 0.0
+        day_sum = 0.0
         for row in in_window:
             value = lookup.before(row["day"])
             if value is None:
                 continue
             usd_by_band[_band_key(bands, value)] += row["usd"]
             read_usd += row["usd"]
+            usd_weighted_sum += value * row["usd"]
             if value < spec["cheap_below"]:
                 cheap_usd += row["usd"]
         for day in market_days:
@@ -335,6 +338,7 @@ def _valuation(rows: List[dict], window: dict, market: Market) -> dict:
                 continue
             days_by_band[_band_key(bands, value)] += 1
             read_days += 1
+            day_sum += value
             if value < spec["cheap_below"]:
                 cheap_days += 1
 
@@ -344,6 +348,9 @@ def _valuation(rows: List[dict], window: dict, market: Market) -> dict:
             "label": spec["label"],
             "available": available,
             "covered_usd_share": (read_usd / total_usd) if total_usd > 0 else 0.0,
+            # Lower is cheaper for every metric here
+            "your_avg": (usd_weighted_sum / read_usd) if read_usd > 0 else None,
+            "market_avg": (day_sum / read_days) if read_days > 0 else None,
             "bands": [
                 {
                     "key": band_key,
