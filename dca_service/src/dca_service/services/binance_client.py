@@ -16,6 +16,15 @@ class OrderStatusUnknownError(Exception):
         self.client_order_id = client_order_id
 
 
+# Auto-Invest purchases of windows that have ended never change: read each once
+# per process. Keyed by (API key, window number).
+_auto_invest_closed: Dict[tuple, list] = {}
+
+AUTO_INVEST_START_MS = 1640995200000  # 2022-01-01, before Binance launched Auto-Invest
+AUTO_INVEST_WINDOW_MS = 180 * 86400000  # The history endpoint refuses longer spans
+STABLECOINS = {"USDC", "USDT", "FDUSD"}
+
+
 class BinanceClient:
     BASE_URL = "https://api.binance.com"
 
@@ -343,13 +352,14 @@ class BinanceClient:
 
     async def get_btc_buys(self) -> list:
         """
-        Every BTC buy: spot trades on BTC_BUY_PAIRS and card purchases ("Buy Crypto").
+        Every BTC buy: spot trades on BTC_BUY_PAIRS, card purchases ("Buy Crypto")
+        and Auto-Invest plans.
 
         Returns [{"btc", "quote_amount", "currency", "day"}]. A trade costs qty x price
         (the last 1000 trades of each pair, the API's limit); a card purchase costs the
-        whole amount paid, its fee included.
+        whole amount paid, its fee included; an Auto-Invest purchase what it spent plus its fee.
         """
-        buys = []
+        buys = await self._auto_invest_btc_buys()
         for symbol, currency in self.BTC_BUY_PAIRS:
             trades = await self._request("GET", "/api/v3/myTrades", params={"symbol": symbol, "limit": 1000}, signed=True)
             for t in trades:
@@ -369,6 +379,45 @@ class BinanceClient:
                     buys.append({"btc": float(r["obtainAmount"]), "quote_amount": float(r["sourceAmount"]),
                                  "currency": r["fiatCurrency"], "day": self._day(r["createTime"])})
             if len(rows) < self.CARD_PAGE_SIZE:
+                return buys
+            page += 1
+
+    async def _auto_invest_btc_buys(self) -> list:
+        now = int(time.time() * 1000)
+        buys = []
+        window = 0
+        while AUTO_INVEST_START_MS + window * AUTO_INVEST_WINDOW_MS <= now:
+            start = AUTO_INVEST_START_MS + window * AUTO_INVEST_WINDOW_MS
+            end = start + AUTO_INVEST_WINDOW_MS - 1
+            key = (self.api_key, window)
+            if key in _auto_invest_closed:
+                buys.extend(_auto_invest_closed[key])
+            else:
+                found = await self._auto_invest_window(start, min(end, now))
+                if end < now:
+                    _auto_invest_closed[key] = found
+                buys.extend(found)
+            window += 1
+        return buys
+
+    async def _auto_invest_window(self, start: int, end: int) -> list:
+        buys, page = [], 1
+        while True:
+            response = await self._request("GET", "/sapi/v1/lending/auto-invest/history/list", params={
+                "startTime": start, "endTime": end, "size": 100, "current": page,
+            }, signed=True)
+            rows = response.get("list") or []
+            for r in rows:
+                if r.get("targetAsset") != "BTC" or r.get("transactionStatus") != "SUCCESS":
+                    continue
+                source = r["sourceAsset"]
+                spent = float(r["sourceAssetAmount"])
+                if r.get("transactionFeeUnit") == source:
+                    spent += float(r.get("transactionFee") or 0)
+                buys.append({"btc": float(r["targetAssetAmount"]), "quote_amount": spent,
+                             "currency": "USD" if source in STABLECOINS else source,
+                             "day": self._day(r["transactionDateTime"])})
+            if len(rows) < 100:
                 return buys
             page += 1
 
