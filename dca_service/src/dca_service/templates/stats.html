@@ -1402,8 +1402,8 @@
                 document.getElementById('portfolioValueUSD').textContent = `$${portfolioValue.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
                 document.getElementById('totalBtcBalance').textContent = walletData.total_btc.toFixed(8);
                 
-                // Calculate PnL (Profit & Loss)
-                // Use the average buy price as cost basis for all BTC (simplification)
+                // Calculate PnL (Profit & Loss): held BTC at the average cost, which is
+                // the money spent when the average is per BTC held
                 const avgBuyPrice = walletData.avg_buy_price || walletData.hot_wallet_avg_price;
                 if (avgBuyPrice && avgBuyPrice > 0) {
                     const costBasis = walletData.total_btc * avgBuyPrice;
@@ -1431,9 +1431,13 @@
                 const external = walletData.external_buy_count || 0;
                 const included = (walletData.etp_holdings || []).map(holding => holding.product);
                 if (external > 0) included.unshift(tr(`${external} buy${external === 1 ? '' : 's'} from other exchanges`, `${external} 笔其他交易所买入`));
+                // Per BTC held when the buys account for all of it, so withdrawal fees count
+                const label = walletData.avg_buy_price_counts_fees
+                    ? tr('Per BTC held, after fees', '按持有量计，已扣手续费损耗')
+                    : tr('Cost basis', '成本');
                 document.getElementById('avgBuyPriceSubtext').textContent = included.length
-                    ? tr(`Cost basis · incl. ${included.join(' and ')}`, `成本 · 含 ${included.join('和')}`)
-                    : tr('Cost Basis', '成本');
+                    ? `${label} · ${tr(`incl. ${included.join(' and ')}`, `含 ${included.join('和')}`)}`
+                    : label;
             }
         }
 
