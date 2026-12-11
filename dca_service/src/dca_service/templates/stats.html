@@ -1433,7 +1433,7 @@
                 if (external > 0) included.unshift(tr(`${external} buy${external === 1 ? '' : 's'} from other exchanges`, `${external} 笔其他交易所买入`));
                 // Per BTC held when the buys account for all of it, so withdrawal fees count
                 const label = walletData.avg_buy_price_counts_fees
-                    ? tr('Per BTC held, after fees', '按持有量计，已扣手续费损耗')
+                    ? tr('Per BTC actually held, fees included', '按实际到手的币计，含手续费损耗')
                     : tr('Cost basis', '成本');
                 document.getElementById('avgBuyPriceSubtext').textContent = included.length
                     ? `${label} · ${tr(`incl. ${included.join(' and ')}`, `含 ${included.join('和')}`)}`
