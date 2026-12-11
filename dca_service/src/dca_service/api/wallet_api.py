@@ -19,7 +19,7 @@ from dca_service.api.schemas import (
     VenueBalanceUpdate,
     WalletSummary,
 )
-from dca_service.services import etp_holdings, external_buys
+from dca_service.services import etp_holdings, external_buys, fx_rates
 from dca_service.services.binance_client import BinanceClient
 from dca_service.services.security import decrypt_text, encrypt_text
 from dca_service.core.logging import logger
@@ -27,6 +27,15 @@ from sqlmodel import select
 from dca_service.auth.dependencies import get_current_admin_user, get_current_user, get_session_or_read_token_user
 
 router = APIRouter(prefix="/wallet", tags=["wallet"])
+
+
+def _usd_per(currency: str, day) -> float:
+    """USD per unit of a buy's currency: stablecoins 1, euros the ECB rate of the buy's day."""
+    if currency == "USD":
+        return 1.0
+    if currency == "EUR":
+        return fx_rates.eur_usd_rate(day).rate
+    raise ValueError(f"No USD rate for {currency}")
 
 # The browser checks a pasted key fully; here the point is that a private key
 # (xprv, zprv, ...) can never reach the database.
@@ -109,11 +118,11 @@ async def fetch_wallet_summary(session: Session) -> WalletSummary:
             # Fetch current price
             current_price = await client.get_current_price("BTCUSDC")
             
-            # Calculate average buy price (cost basis)
-            cost_basis = await client.calculate_buy_cost_basis("BTCUSDC")
-            hot_wallet_avg_price = cost_basis["avg_price"]
-            binance_bought_btc = cost_basis["total_btc"]
-            binance_bought_cost = cost_basis["total_cost"]
+            # Cost basis of every Binance BTC buy, in USD
+            buys = await client.get_btc_buys()
+            binance_bought_btc = sum(b["btc"] for b in buys)
+            binance_bought_cost = sum(b["quote_amount"] * _usd_per(b["currency"], b["day"]) for b in buys)
+            hot_wallet_avg_price = binance_bought_cost / binance_bought_btc if binance_bought_btc > 0 else 0.0
             binance_cost_known = True
             
             await client.close()
