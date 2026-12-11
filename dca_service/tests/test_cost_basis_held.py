@@ -69,3 +69,13 @@ def test_stats_page_says_whether_fees_are_counted():
 
     html = (Path(__file__).parents[1] / "src/dca_service/templates/stats.html").read_text()
     assert "avg_buy_price_counts_fees" in html
+
+
+def test_label_says_fees_raise_the_cost():
+    # "已扣" (deducted) read as fees lowering the price; losing coins to fees raises it
+    from pathlib import Path
+
+    html = (Path(__file__).parents[1] / "src/dca_service/templates/stats.html").read_text()
+    assert "按实际到手的币计，含手续费损耗" in html
+    assert "Per BTC actually held, fees included" in html
+    assert "已扣" not in html
