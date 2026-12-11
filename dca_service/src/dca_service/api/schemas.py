@@ -48,7 +48,7 @@ class UnifiedTransaction(BaseModel):
     fiat_amount: Optional[float] = None
     price: Optional[float] = None
     notes: Optional[str] = None
-    source: str  # SIMULATED, DCA, MANUAL
+    source: str  # SIMULATED, DCA, MANUAL, AUTO-INVEST, EXTERNAL
     ahr999: Optional[float] = None
     fee_amount: Optional[float] = None  # Trading fee amount
     fee_asset: Optional[str] = None  # Asset used for fee (BNB, USDC, BTC, etc.)

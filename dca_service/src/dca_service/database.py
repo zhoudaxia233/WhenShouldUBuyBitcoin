@@ -96,6 +96,15 @@ def _migrate_transaction_table():
                 except Exception as e:
                     logger.warning(f"Could not create unique index for binance_trade_id: {e}")
 
+            if 'binance_ref' not in existing_column_names:
+                logger.info("Adding 'binance_ref' column to dca_transactions table...")
+                session.exec(text("ALTER TABLE dca_transactions ADD COLUMN binance_ref VARCHAR"))
+                session.exec(text("""
+                    CREATE UNIQUE INDEX IF NOT EXISTS idx_dca_transactions_binance_ref
+                    ON dca_transactions(binance_ref)
+                    WHERE binance_ref IS NOT NULL
+                """))
+
             # Check and add is_manual column (Phase 7)
             if 'is_manual' not in existing_column_names:
                 logger.info("Adding 'is_manual' column to dca_transactions table...")

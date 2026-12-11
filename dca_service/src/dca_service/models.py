@@ -38,6 +38,8 @@ class DCATransaction(SQLModel, table=True):
     
     # New fields for Incremental Sync (Phase 7)
     binance_trade_id: Optional[int] = Field(default=None, sa_column_kwargs={"unique": True})  # Unique trade ID from Binance
+    # Binance buys outside the BTCUSDC trade sync: "BTCEUR:<trade id>", "CARD:<order no>", "AUTO_INVEST:<id>"
+    binance_ref: Optional[str] = Field(default=None, sa_column_kwargs={"unique": True})
     is_manual: bool = Field(default=False)  # True if imported from Binance history, False if created by DCA bot
 
     # Pydantic v2 config to allow population by alias

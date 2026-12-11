@@ -346,7 +346,10 @@ async def read_transactions(
     
     for tx in transactions:
         # Determine badge
-        if tx.is_manual:
+        if tx.source == "AUTO_INVEST":  # Binance's own recurring plan
+            badge = "AUTO-INVEST"
+            tx_type = "MANUAL"
+        elif tx.is_manual:
             badge = "MANUAL"
             tx_type = "MANUAL"
         elif tx.source == "SIMULATED":

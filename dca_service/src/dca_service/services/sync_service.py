@@ -3,6 +3,7 @@ from typing import Optional
 from sqlmodel import Session, select, col
 
 from dca_service.models import DCATransaction, BinanceCredentials
+from dca_service.services import fx_rates
 from dca_service.services.binance_client import BinanceClient
 from dca_service.services.security import decrypt_text
 from dca_service.core.logging import logger
@@ -74,14 +75,77 @@ class TradeSyncService:
 
     async def sync_trades(self, symbol: str = "BTCUSDC", start_from_scratch: bool = False) -> int:
         """
-        Fetch new trades from Binance and store them in the database.
-        
-        Args:
-            symbol: Trading pair to sync
-            
-        Returns:
-            Number of new trades added
+        Fetch new BTCUSDC trades, then the other Binance BTC buys, and store them.
+
+        Returns the number of buys added.
         """
+        added = await self._sync_symbol(symbol, start_from_scratch)
+        if symbol == "BTCUSDC":
+            added += await self.sync_other_buys()
+        return added
+
+    async def sync_other_buys(self) -> int:
+        """
+        Store the Binance BTC buys the BTCUSDC sync misses: other pairs, card
+        purchases and Auto-Invest, each once (keyed by binance_ref). Euros go in at
+        the ECB rate of the buy's day; a buy whose rate is unavailable waits for the
+        next sync. None count against the DCA budget (is_manual).
+        """
+        client = self._get_client()
+        if not client:
+            return 0
+        try:
+            buys = await client.get_btc_buys()
+        except Exception as e:
+            logger.error(f"Could not read other Binance buys: {e}")
+            return 0
+        finally:
+            await client.close()
+
+        stored = set(self.session.exec(
+            select(DCATransaction.binance_ref).where(DCATransaction.binance_ref.is_not(None))
+        ).all())
+        added = 0
+        for buy in buys:
+            if buy["kind"] == "BTCUSDC" or buy["ref"] in stored or buy["currency"] not in ("USD", "EUR"):
+                continue
+            try:
+                rate = 1.0 if buy["currency"] == "USD" else fx_rates.eur_usd_rate(buy["day"]).rate
+            except fx_rates.FxUnavailable:
+                continue
+            usd = buy["quote_amount"] * rate
+            fee_amount, fee_asset = buy["fee_amount"], buy["fee_asset"]
+            if fee_asset == buy["currency"] == "EUR":
+                fee_amount, fee_asset = fee_amount * rate, "USD"
+            label = {"CARD": "card purchase", "AUTO_INVEST": "Auto-Invest"}.get(buy["kind"], buy["kind"])
+            note = f"Imported from Binance ({label}"
+            if buy["currency"] == "EUR":
+                note += f", {buy['quote_amount']:.2f} EUR at {rate:.4f}"
+            self.session.add(DCATransaction(
+                timestamp=buy["time"],
+                status="SUCCESS",
+                fiat_amount=usd,
+                btc_amount=buy["btc"],
+                price=usd / buy["btc"],
+                ahr999=0.0,  # Unknown for imported buys
+                notes=note + ")",
+                source="AUTO_INVEST" if buy["kind"] == "AUTO_INVEST" else "MANUAL",
+                is_manual=True,
+                binance_ref=buy["ref"],
+                fee_amount=fee_amount,
+                fee_asset=fee_asset,
+                intended_amount_usd=usd,
+                executed_amount_usd=usd,
+                executed_amount_btc=buy["btc"],
+                avg_execution_price_usd=usd / buy["btc"],
+            ))
+            stored.add(buy["ref"])
+            added += 1
+        self.session.commit()
+        return added
+
+    async def _sync_symbol(self, symbol: str, start_from_scratch: bool) -> int:
+        """Fetch new trades of one pair from Binance and store them."""
         logger.info(f"{'='*80}")
         logger.info(f"🔄 Starting trade sync for {symbol}")
         logger.info(f"{'='*80}")

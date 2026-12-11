@@ -3507,7 +3507,8 @@ def _csv_number(value: float, digits: int = 12) -> float:
 def _classify_purchase_trigger(sources: List[str], manual_flags: List[bool]) -> str:
     source_set = {source.upper() for source in sources if source}
     any_manual = any(manual_flags)
-    if "DCA" in source_set or ("SIMULATED" in source_set and not any_manual):
+    # AUTO_INVEST: a schedule set on Binance, so it counts with the scheduled buys
+    if "DCA" in source_set or "AUTO_INVEST" in source_set or ("SIMULATED" in source_set and not any_manual):
         return "DCA"
     if "BINANCE" in source_set or "MANUAL" in source_set:
         return "ACTIVE_BUY"
