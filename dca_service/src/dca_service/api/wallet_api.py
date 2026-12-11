@@ -148,14 +148,18 @@ async def fetch_wallet_summary(session: Session) -> WalletSummary:
     etp_btc = sum(p.btc for p in etp)
     etp_cost = sum(p.cost_usd for p in etp)
     bought_btc = binance_bought_btc + external_btc + etp_btc
+    total_btc = cold_wallet_balance + hot_wallet_balance + venue_btc + etp_btc
+    # Spread the cost over the BTC held, so fees lost on withdrawals count. More
+    # held than bought means coins without a recorded cost: use the BTC bought.
+    avg_counts_fees = 0 < total_btc <= bought_btc + 1e-8  # a satoshi of float slack
+    cost_btc = total_btc if avg_counts_fees else bought_btc
     avg_buy_price = (
-        (binance_bought_cost + external_cost + etp_cost) / bought_btc
-        if bought_btc > 0 and binance_cost_known
+        (binance_bought_cost + external_cost + etp_cost) / cost_btc
+        if cost_btc > 0 and binance_cost_known
         else 0.0
     )
 
     # Calculate totals
-    total_btc = cold_wallet_balance + hot_wallet_balance + venue_btc + etp_btc
     cold_wallet_value = cold_wallet_balance * current_price
     hot_wallet_value = hot_wallet_balance * current_price
     total_value = total_btc * current_price
@@ -177,6 +181,7 @@ async def fetch_wallet_summary(session: Session) -> WalletSummary:
             for p in etp
         ],
         avg_buy_price=avg_buy_price,
+        avg_buy_price_counts_fees=avg_counts_fees and avg_buy_price > 0,
         external_buy_count=len(external),
         cold_wallet_source=settings.cold_wallet_source,
         cold_wallet_updated_at=cold_wallet_updated_at,

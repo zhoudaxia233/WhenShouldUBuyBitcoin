@@ -94,7 +94,11 @@ class WalletSummary(BaseModel):
     # Included in total_btc, and listed so another program can leave out shares
     # it already counts (for example with the broker's account)
     etp_holdings: List[EtpHoldingRead] = []
-    avg_buy_price: float = 0.0  # Binance buys, external buys and ETP holdings together
+    # Money spent on Binance buys, external buys and ETP holdings, over the BTC
+    # held now, so withdrawal fees raise it. Over the BTC bought instead when more
+    # is held than the buys account for (avg_buy_price_counts_fees is then False).
+    avg_buy_price: float = 0.0
+    avg_buy_price_counts_fees: bool = False
     external_buy_count: int = 0
     cold_wallet_source: Optional[Literal["public_key", "manual"]] = None
     cold_wallet_updated_at: Optional[datetime] = None
