@@ -312,11 +312,9 @@ def test_blended_cost_basis_weights_binance_and_external_buys(client, session):
     client_mock = AsyncMock()
     client_mock.get_spot_balances.return_value = {"BTC": 0.04}
     client_mock.get_current_price.return_value = 110000.0
-    client_mock.calculate_buy_cost_basis.return_value = {
-        "avg_price": 50000.0,
-        "total_btc": 0.04,
-        "total_cost": 2000.0,
-    }
+    client_mock.get_btc_buys.return_value = [
+        {"btc": 0.04, "quote_amount": 2000.0, "currency": "USD", "day": date(2025, 11, 1)}
+    ]
     with patch.object(wallet_api, "_get_binance_client", return_value=client_mock):
         data = client.get("/api/wallet/summary").json()
 

@@ -6,7 +6,7 @@ When more BTC is held than the buys account for (coins bought before the
 records, or Binance trades past its 1000-trade window), the held BTC has no
 full cost, so the average falls back to the BTC the buys brought.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -32,11 +32,9 @@ def _summary(client, session, *, hot: float, cold: float, bought_btc: float, cos
     binance = AsyncMock()
     binance.get_spot_balances.return_value = {"BTC": hot}
     binance.get_current_price.return_value = 110000.0
-    binance.calculate_buy_cost_basis.return_value = {
-        "avg_price": cost / bought_btc,
-        "total_btc": bought_btc,
-        "total_cost": cost,
-    }
+    binance.get_btc_buys.return_value = [
+        {"btc": bought_btc, "quote_amount": cost, "currency": "USD", "day": date(2026, 12, 1)}
+    ]
     with patch.object(wallet_api, "_get_binance_client", return_value=binance):
         return client.get("/api/wallet/summary").json()
 

@@ -337,6 +337,46 @@ class BinanceClient:
             logger.error(f"Failed to fetch current price for {symbol}: {e}")
             raise e
 
+    # Spot pairs BTC has been bought on, and the currency each quote is counted in
+    BTC_BUY_PAIRS = (("BTCUSDC", "USD"), ("BTCFDUSD", "USD"), ("BTCUSDT", "USD"), ("BTCEUR", "EUR"))
+    CARD_PAGE_SIZE = 500
+
+    async def get_btc_buys(self) -> list:
+        """
+        Every BTC buy: spot trades on BTC_BUY_PAIRS and card purchases ("Buy Crypto").
+
+        Returns [{"btc", "quote_amount", "currency", "day"}]. A trade costs qty x price
+        (the last 1000 trades of each pair, the API's limit); a card purchase costs the
+        whole amount paid, its fee included.
+        """
+        buys = []
+        for symbol, currency in self.BTC_BUY_PAIRS:
+            trades = await self._request("GET", "/api/v3/myTrades", params={"symbol": symbol, "limit": 1000}, signed=True)
+            for t in trades:
+                if t.get("isBuyer"):
+                    qty = float(t["qty"])
+                    buys.append({"btc": qty, "quote_amount": qty * float(t["price"]),
+                                 "currency": currency, "day": self._day(t["time"])})
+        page = 1
+        while True:
+            response = await self._request("GET", "/sapi/v1/fiat/payments", params={
+                "transactionType": 0, "beginTime": 1483228800000,  # 2017-01-01, before Binance opened
+                "page": page, "rows": self.CARD_PAGE_SIZE,
+            }, signed=True)
+            rows = response.get("data") or []
+            for r in rows:
+                if r.get("cryptoCurrency") == "BTC" and r.get("status") == "Completed":
+                    buys.append({"btc": float(r["obtainAmount"]), "quote_amount": float(r["sourceAmount"]),
+                                 "currency": r["fiatCurrency"], "day": self._day(r["createTime"])})
+            if len(rows) < self.CARD_PAGE_SIZE:
+                return buys
+            page += 1
+
+    @staticmethod
+    def _day(ms: int):
+        from datetime import datetime, timezone
+        return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).date()
+
     async def calculate_avg_buy_price(self, symbol: str) -> float:
         """
         Calculate estimated average buy price (cost basis) from trade history.
