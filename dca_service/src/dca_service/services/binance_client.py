@@ -355,7 +355,8 @@ class BinanceClient:
         Every BTC buy: spot trades on BTC_BUY_PAIRS, card purchases ("Buy Crypto")
         and Auto-Invest plans.
 
-        Returns [{"btc", "quote_amount", "currency", "day"}]. A trade costs qty x price
+        Returns [{"kind", "ref", "time", "day", "btc", "quote_amount", "currency",
+        "fee_amount", "fee_asset"}]; ref is unique per buy. A trade costs qty x price
         (the last 1000 trades of each pair, the API's limit); a card purchase costs the
         whole amount paid, its fee included; an Auto-Invest purchase what it spent plus its fee.
         """
@@ -365,8 +366,9 @@ class BinanceClient:
             for t in trades:
                 if t.get("isBuyer"):
                     qty = float(t["qty"])
-                    buys.append({"btc": qty, "quote_amount": qty * float(t["price"]),
-                                 "currency": currency, "day": self._day(t["time"])})
+                    buys.append({**self._when(t["time"]), "kind": symbol, "ref": f"{symbol}:{t.get('id')}",
+                                 "btc": qty, "quote_amount": qty * float(t["price"]), "currency": currency,
+                                 "fee_amount": float(t.get("commission") or 0), "fee_asset": t.get("commissionAsset")})
         page = 1
         while True:
             response = await self._request("GET", "/sapi/v1/fiat/payments", params={
@@ -376,8 +378,10 @@ class BinanceClient:
             rows = response.get("data") or []
             for r in rows:
                 if r.get("cryptoCurrency") == "BTC" and r.get("status") == "Completed":
-                    buys.append({"btc": float(r["obtainAmount"]), "quote_amount": float(r["sourceAmount"]),
-                                 "currency": r["fiatCurrency"], "day": self._day(r["createTime"])})
+                    buys.append({**self._when(r["createTime"]), "kind": "CARD", "ref": f"CARD:{r.get('orderNo')}",
+                                 "btc": float(r["obtainAmount"]), "quote_amount": float(r["sourceAmount"]),
+                                 "currency": r["fiatCurrency"],
+                                 "fee_amount": float(r.get("totalFee") or 0), "fee_asset": r["fiatCurrency"]})
             if len(rows) < self.CARD_PAGE_SIZE:
                 return buys
             page += 1
@@ -412,19 +416,23 @@ class BinanceClient:
                     continue
                 source = r["sourceAsset"]
                 spent = float(r["sourceAssetAmount"])
+                fee = float(r.get("transactionFee") or 0)
                 if r.get("transactionFeeUnit") == source:
-                    spent += float(r.get("transactionFee") or 0)
-                buys.append({"btc": float(r["targetAssetAmount"]), "quote_amount": spent,
+                    spent += fee
+                buys.append({**self._when(r["transactionDateTime"]), "kind": "AUTO_INVEST",
+                             "ref": f"AUTO_INVEST:{r.get('id')}",
+                             "btc": float(r["targetAssetAmount"]), "quote_amount": spent,
                              "currency": "USD" if source in STABLECOINS else source,
-                             "day": self._day(r["transactionDateTime"])})
+                             "fee_amount": fee, "fee_asset": r.get("transactionFeeUnit")})
             if len(rows) < 100:
                 return buys
             page += 1
 
     @staticmethod
-    def _day(ms: int):
+    def _when(ms: int) -> dict:
         from datetime import datetime, timezone
-        return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).date()
+        moment = datetime.fromtimestamp(ms / 1000, tz=timezone.utc)
+        return {"time": moment, "day": moment.date()}
 
     async def calculate_avg_buy_price(self, symbol: str) -> float:
         """
