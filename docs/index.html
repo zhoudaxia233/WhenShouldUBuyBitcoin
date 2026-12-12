@@ -3600,7 +3600,7 @@
             });
             const fullscreenFrame = document.getElementById('chartFullscreenFrame');
             if (fullscreenFrame && fullscreenFrame.dataset.src) {
-                fullscreenFrame.src = chartFrameSrc(fullscreenFrame.dataset.src, 'full');
+                fullscreenFrame.contentWindow.location.replace(chartFrameSrc(fullscreenFrame.dataset.src, 'full'));
             }
             if (window.Chart) {
                 const styles = getComputedStyle(document.documentElement);
@@ -3742,12 +3742,15 @@
 
         function openChartFullscreen(src, title, opener) {
             const dialog = document.getElementById('chartFullscreen');
-            const frame = document.getElementById('chartFullscreenFrame');
+            // Set src before insertion so only the dialog adds a browser history entry.
+            const previous = document.getElementById('chartFullscreenFrame');
+            const frame = previous.cloneNode(false);
             chartFullscreenOpener = opener || document.activeElement;
             document.getElementById('chartFullscreenTitle').textContent = title;
             frame.title = `${title} chart, full screen`;
             frame.dataset.src = src;
             frame.src = chartFrameSrc(src, 'full');
+            previous.replaceWith(frame);
             dialog.hidden = false;
             document.body.classList.add('chart-fullscreen-open');
             history.pushState({ chartFullscreen: true }, '');
@@ -3759,8 +3762,10 @@
             if (dialog.hidden) return;
             dialog.hidden = true;
             const fullscreenFrame = document.getElementById('chartFullscreenFrame');
-            fullscreenFrame.src = 'about:blank';
-            delete fullscreenFrame.dataset.src;
+            const empty = fullscreenFrame.cloneNode(false);
+            empty.removeAttribute('src');
+            delete empty.dataset.src;
+            fullscreenFrame.replaceWith(empty);
             document.body.classList.remove('chart-fullscreen-open');
             if (!fromHistory && history.state && history.state.chartFullscreen) {
                 history.back();
