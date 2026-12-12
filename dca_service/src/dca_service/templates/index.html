@@ -3261,10 +3261,10 @@
             let macroPositive = 0;
             let macroNegative = 0;
             if (macro) {
-                const macroRiskScore = Number(macro.macro_risk_score);
-                const stressFlags = Number(macro.stress_flags);
-                const netLiqDelta = Number(macro.net_liquidity_90d_delta);
-                const oi30d = Number(macro.oi_30d_change_pct);
+                const macroRiskScore = Number(macro.macro_risk_score ?? NaN);
+                const stressFlags = Number(macro.stress_flags ?? NaN);
+                const netLiqDelta = Number(macro.net_liquidity_90d_delta ?? NaN);
+                const oi30d = Number(macro.oi_30d_change_pct ?? NaN);
                 const usdjpyRisk = String(macro.usdjpy_risk_level || '').toLowerCase();
                 const maRegime = String(macro.ma_regime || '').toLowerCase();
 
@@ -3334,11 +3334,11 @@
 
             if (macro && macroEl) {
                 const macroParts = [];
-                const riskScore = Number(macro.macro_risk_score);
+                const riskScore = Number(macro.macro_risk_score ?? NaN);
                 const riskRegime = macro.macro_risk_regime ? String(macro.macro_risk_regime) : null;
-                const stressFlags = Number(macro.stress_flags);
-                const liqDelta = Number(macro.net_liquidity_90d_delta);
-                const oi30d = Number(macro.oi_30d_change_pct);
+                const stressFlags = Number(macro.stress_flags ?? NaN);
+                const liqDelta = Number(macro.net_liquidity_90d_delta ?? NaN);
+                const oi30d = Number(macro.oi_30d_change_pct ?? NaN);
                 const usdjpyRisk = macro.usdjpy_risk_level ? String(macro.usdjpy_risk_level) : null;
                 let macroRiskText = '--';
                 if (Number.isFinite(riskScore)) {

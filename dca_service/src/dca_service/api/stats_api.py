@@ -801,7 +801,9 @@ def _load_macro_context() -> Dict[str, Any]:
 
         macro_metrics = section_metrics.get("Macro Risk Score", {})
         funding_metrics = section_metrics.get("Funding & Credit Stress", {})
-        liquidity_metrics = section_metrics.get("Net Liquidity", {})
+        # Canary uses a different TGA series and release clock. Legacy sizing
+        # thresholds were never validated for these diagnostic readings.
+        liquidity_metrics = {} if "Macro Canary" in section_metrics else section_metrics.get("Net Liquidity", {})
         futures_metrics = section_metrics.get("Futures OI & Price", {})
         ma_metrics = section_metrics.get("MA Cross Analysis", {})
         usdjpy_metrics = section_metrics.get("USD/JPY Risk Map", {})

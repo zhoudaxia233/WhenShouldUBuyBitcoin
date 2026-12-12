@@ -2330,3 +2330,17 @@ def test_add_position_advice_sideways_dense_dca_allows_add_with_takeoff_macro(cl
     assert payload["guidance"]["decision"] == "BUY"
     assert payload["guidance"]["final_call"].startswith("BUY")
     assert "macro takeoff signals are aligned" in payload["guidance"]["analysis_text"].lower()
+
+
+def test_canary_is_not_a_position_sizing_input(tmp_path, monkeypatch):
+    import json
+    from dca_service.api import stats_api
+    monkeypatch.setattr(stats_api, "__file__", str(tmp_path / "dca/src/service/api/file.py"))
+    path = tmp_path / "docs/data/daily_report.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"sections": [
+        {"chart":"Macro Canary","metrics":{"environment":"Dual tightening"}},
+        {"chart":"Net Liquidity","metrics":{"net_liquidity_90d_delta":-400}},
+    ]}))
+    ctx = stats_api._load_macro_context()
+    assert ctx["net_liquidity_90d_delta"] is None

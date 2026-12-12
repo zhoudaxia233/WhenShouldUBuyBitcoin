@@ -20,17 +20,11 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
-from .signal_backtest import known_rank
+from .macro import compute_macro_risk_frame, outlook
 
-# Days of history a macro component needs before it is ranked
-MACRO_RANK_MIN_HISTORY = 180
 
-MACRO_RISK_SCORE_WEIGHTS = {
-    "net_liquidity_90d_change": 0.35,
-    "sofr": 0.20,
-    "move": 0.20,
-    "hy_oas": 0.25,
-}
+def _reading(value, unit="", digits=1):
+    return f"{value:,.{digits}f}{unit}" if pd.notna(value) else "Unavailable"
 
 
 def _atomic_write_text(path: Path, content: str) -> None:
@@ -127,11 +121,13 @@ def _split_chart_title(title_text: str) -> tuple[str, list[str]]:
     return lines[0], segments
 
 
-def _chart_header_html(title: str, segments: list[str]) -> str:
+def _chart_header_html(title: str, segments: list[str], guidance: str | None = None) -> str:
     items = "".join(
         f'<span class="chart-sub-item">{html.escape(segment)}</span>' for segment in segments
     )
     subtitle = f'<p class="chart-subtitle">{items}</p>' if items else ""
+    if guidance:
+        subtitle += f'<p class="chart-guidance">{html.escape(guidance)}</p>'
     return (
         '<header class="chart-header">'
         f'<div class="chart-heading"><h1 class="chart-title">{html.escape(title)}</h1>{subtitle}</div>'
@@ -141,7 +137,9 @@ def _chart_header_html(title: str, segments: list[str]) -> str:
     )
 
 
-def write_chart_html(fig: go.Figure, output_path: Path, auto_open: bool = False) -> None:
+def write_chart_html(
+    fig: go.Figure, output_path: Path, auto_open: bool = False, *, guidance: str | None = None
+) -> None:
     """
     Write a chart page that fills the frame it is embedded in.
 
@@ -198,7 +196,7 @@ def write_chart_html(fig: go.Figure, output_path: Path, auto_open: bool = False)
     page, head_count = re.subn(r"<head>", lambda _: "<head>" + head, page, count=1)
     page, body_count = re.subn(
         r"<body>\s*<div>",
-        lambda _: "<body>" + _chart_header_html(title, segments) + '<div class="chart-plot">',
+        lambda _: "<body>" + _chart_header_html(title, segments, guidance) + '<div class="chart-plot">',
         page,
         count=1,
     )
@@ -222,7 +220,7 @@ def add_info_modal_script(html_path: Path, title: str, content_html: str) -> Non
     with open(html_path, "r", encoding="utf-8") as f:
         html_content = f.read()
 
-    marker = "chart-info-button"
+    marker = "btn.id = 'chart-info-button'"
     if marker in html_content:
         return
 
@@ -245,8 +243,8 @@ def add_info_modal_script(html_path: Path, title: str, content_html: str) -> Non
                     height: 30px;
                     border-radius: 50%;
                     border: 1px solid rgba(0,0,0,0.25);
-                    background: rgba(255,255,255,0.95);
-                    color: #2f4668;
+                    background: var(--chart-soft);
+                    color: var(--chart-accent);
                     font-size: 18px;
                     font-weight: 700;
                     line-height: 1;
@@ -267,11 +265,11 @@ def add_info_modal_script(html_path: Path, title: str, content_html: str) -> Non
                     width: min(760px, 92vw);
                     max-height: 84vh;
                     overflow-y: auto;
-                    background: #ffffff;
+                    background: var(--chart-bg);
                     border-radius: 10px;
                     border: 1px solid rgba(0,0,0,0.18);
                     box-shadow: 0 10px 40px rgba(0,0,0,0.28);
-                    color: #1d2f4a;
+                    color: var(--chart-ink);
                     padding: 18px 20px 16px 20px;
                     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                 }}
@@ -291,7 +289,7 @@ def add_info_modal_script(html_path: Path, title: str, content_html: str) -> Non
                     background: transparent;
                     font-size: 24px;
                     line-height: 1;
-                    color: #44546a;
+                    color: var(--chart-muted);
                     cursor: pointer;
                 }}
                 .chart-info-modal-body {{
@@ -306,7 +304,7 @@ def add_info_modal_script(html_path: Path, title: str, content_html: str) -> Non
                     margin: 6px 0;
                 }}
                 .chart-info-modal-body code {{
-                    background: #f0f4fa;
+                    background: var(--chart-soft);
                     border: 1px solid #d8e2f1;
                     border-radius: 4px;
                     padding: 1px 4px;
@@ -332,6 +330,8 @@ def add_info_modal_script(html_path: Path, title: str, content_html: str) -> Non
 
             var modal = document.createElement('div');
             modal.className = 'chart-info-modal';
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-label', modalTitle);
             modal.innerHTML = `
                 <div class="chart-info-modal-head">
                     <h3 class="chart-info-modal-title"></h3>
@@ -347,10 +347,12 @@ def add_info_modal_script(html_path: Path, title: str, content_html: str) -> Non
             function openModal() {{
                 overlay.style.display = 'flex';
                 document.body.style.overflow = 'hidden';
+                modal.querySelector('button').focus();
             }}
             function closeModal() {{
                 overlay.style.display = 'none';
                 document.body.style.overflow = '';
+                btn.focus();
             }}
 
             btn.addEventListener('click', openModal);
@@ -1701,33 +1703,8 @@ def plot_net_liquidity_dashboard(
     Returns:
         Path to saved chart HTML
     """
-    price_df = btc_df.copy()
-    price_df["date"] = pd.to_datetime(price_df["date"]).dt.tz_localize(None)
-
-    macro_plot = macro_df.copy()
-    macro_plot["date"] = pd.to_datetime(macro_plot["date"]).dt.tz_localize(None)
-    macro_plot = macro_plot.sort_values("date")
-
-    required_cols = ["net_liquidity_bil", "walcl_bil", "tga_bil", "rrp_bil"]
-    missing_cols = [col for col in required_cols if col not in macro_plot.columns]
-    if missing_cols:
-        raise ValueError(f"Missing macro columns for liquidity chart: {missing_cols}")
-
-    merged = pd.merge(
-        price_df[["date", "close_price"]],
-        macro_plot[["date", "net_liquidity_bil", "walcl_bil", "tga_bil", "rrp_bil"]],
-        on="date",
-        how="left",
-    ).sort_values("date")
-
-    for col in ["net_liquidity_bil", "walcl_bil", "tga_bil", "rrp_bil"]:
-        merged[col] = merged[col].ffill()
-
-    merged = merged.dropna(subset=["close_price", "net_liquidity_bil"])
-    if merged.empty:
-        raise ValueError("No overlapping BTC and net liquidity data available")
-
-    merged["net_liquidity_90d_delta"] = merged["net_liquidity_bil"].diff(90)
+    merged = compute_macro_risk_frame(btc_df, macro_df)
+    merged["net_liquidity_90d_delta"] = merged.liquidity_change
     latest = merged.iloc[-1]
 
     fig = make_subplots(
@@ -1843,9 +1820,9 @@ def plot_net_liquidity_dashboard(
     fig.update_layout(
         title={
             "text": (
-                "BTC vs Net Liquidity Dashboard"
-                f"<br><sub>Latest Net Liquidity: {latest['net_liquidity_bil']:,.0f} bn | "
-                f"90D Change: {latest['net_liquidity_90d_delta']:,.0f} bn</sub>"
+                f"Net Liquidity · {latest.date.date()}"
+                f"<br><sub>Latest Net Liquidity: {_reading(latest.net_liquidity_bil, ' bn', 0)} | "
+                f"90D Change: {_reading(latest.liquidity_change, ' bn', 0)}</sub>"
             ),
             "x": 0.5,
             "xanchor": "center",
@@ -1876,7 +1853,7 @@ def plot_net_liquidity_dashboard(
     fig.update_yaxes(title_text="USD Billion", row=1, col=1)
     fig.update_yaxes(title_text="90D Delta (bn USD)", row=2, col=1, secondary_y=False)
     fig.update_yaxes(title_text="BTC Price (USD, log)", type="log", row=2, col=1, secondary_y=True)
-    fig.update_xaxes(title_text="Date", row=2, col=1, rangeslider_visible=True)
+    fig.update_xaxes(rangeslider_visible=False)
 
     output_dir = get_output_dir()
     output_path = output_dir / output_filename
@@ -1886,10 +1863,10 @@ def plot_net_liquidity_dashboard(
         title="How to Read: Net Liquidity",
         content_html=(
             "<h4>What this chart measures</h4>"
-            "<p><b>Net Liquidity</b> = Fed Assets (WALCL) - TGA (WTREGEN) - ON RRP (RRPONTSYD).</p>"
+            "<p><b>Net Liquidity</b> = Fed Assets (WALCL) - TGA (WDTGAL) - ON RRP (RRPONTSYD).</p>"
             "<p>It is a practical proxy for how much system cash is available to absorb risk.</p>"
             "<h4>How to interpret</h4>"
-            "<p>If net liquidity trends down, macro conditions are tightening; BTC usually faces stronger headwinds.</p>"
+            "<p>Weekly Wednesday balances and daily reverse repos update separately after publication buffers.</p>"
             "<p><b>90D Change bars</b>: green means liquidity improving, red means liquidity draining.</p>"
             "<h4>Quick use</h4>"
             "<p>Use this panel as the background regime filter, not a single-day trading trigger.</p>"
@@ -1911,39 +1888,14 @@ def plot_funding_credit_stress(
 
     Args:
         btc_df: DataFrame with date and close_price columns
-        macro_df: DataFrame with sofr, move, and hy_oas columns
+        macro_df: DataFrame with funding_bp, move, and hy_oas columns
         output_filename: Output HTML filename
         auto_open: Whether to open chart automatically
 
     Returns:
         Path to saved chart HTML
     """
-    price_df = btc_df.copy()
-    price_df["date"] = pd.to_datetime(price_df["date"]).dt.tz_localize(None)
-
-    macro_plot = macro_df.copy()
-    macro_plot["date"] = pd.to_datetime(macro_plot["date"]).dt.tz_localize(None)
-    macro_plot = macro_plot.sort_values("date")
-
-    required_cols = ["sofr", "move", "hy_oas"]
-    missing_cols = [col for col in required_cols if col not in macro_plot.columns]
-    if missing_cols:
-        raise ValueError(f"Missing macro columns for stress chart: {missing_cols}")
-
-    merged = pd.merge(
-        price_df[["date", "close_price"]],
-        macro_plot[["date", "sofr", "move", "hy_oas"]],
-        on="date",
-        how="left",
-    ).sort_values("date")
-
-    for col in ["sofr", "move", "hy_oas"]:
-        merged[col] = merged[col].ffill()
-
-    merged = merged.dropna(subset=["close_price", "sofr", "hy_oas"])
-    if merged.empty:
-        raise ValueError("No overlapping BTC and stress indicator data available")
-
+    merged = compute_macro_risk_frame(btc_df, macro_df)
     latest = merged.iloc[-1]
 
     fig = make_subplots(
@@ -1958,12 +1910,12 @@ def plot_funding_credit_stress(
     fig.add_trace(
         go.Scatter(
             x=merged["date"],
-            y=merged["sofr"],
+            y=merged["funding_bp"],
             mode="lines",
-            name="SOFR",
+            name="SOFR − IORB",
             showlegend=True,
             line=dict(color="#1f77b4", width=2.2),
-            hovertemplate="<b>%{x|%Y-%m-%d}</b><br>SOFR: %{y:.2f}%<extra></extra>",
+            hovertemplate="<b>%{x|%Y-%m-%d}</b><br>SOFR − IORB: %{y:.1f} bp<extra></extra>",
         ),
         row=1,
         col=1,
@@ -2015,22 +1967,12 @@ def plot_funding_credit_stress(
         secondary_y=True,
     )
 
-    fig.add_hline(
-        y=5.0,
-        line_color="rgba(220, 53, 69, 0.7)",
-        line_dash="dot",
-        annotation_text="HY OAS 5% stress threshold",
-        annotation_position="top left",
-        row=2,
-        col=1,
-        secondary_y=False,
-    )
-
     fig.update_layout(
         title={
             "text": (
-                "Funding & Credit Stress Monitor"
-                f"<br><sub>Latest SOFR: {latest['sofr']:.2f}% | MOVE: {latest['move']:.1f} | HY OAS: {latest['hy_oas']:.2f}%</sub>"
+                f"Funding & Credit Stress · {latest.date.date()}"
+                f"<br><sub>SOFR − IORB: {_reading(latest.funding_bp, ' bp')} | MOVE: {_reading(latest.move)} | "
+                f"HY OAS: {_reading(latest.hy_oas, '%', 2)} | HY 30D: {_reading(latest.hy_change*100, ' bp')}</sub>"
             ),
             "x": 0.5,
             "xanchor": "center",
@@ -2058,11 +2000,11 @@ def plot_funding_credit_stress(
         margin=dict(l=70, r=70, t=170, b=70),
     )
 
-    fig.update_yaxes(title_text="SOFR (%)", row=1, col=1, secondary_y=False)
+    fig.update_yaxes(title_text="Repo premium (bp)", row=1, col=1, secondary_y=False)
     fig.update_yaxes(title_text="MOVE", row=1, col=1, secondary_y=True)
     fig.update_yaxes(title_text="HY OAS (%)", row=2, col=1, secondary_y=False)
     fig.update_yaxes(title_text="BTC Price (USD, log)", type="log", row=2, col=1, secondary_y=True)
-    fig.update_xaxes(title_text="Date", row=2, col=1, rangeslider_visible=True)
+    fig.update_xaxes(rangeslider_visible=False)
 
     output_dir = get_output_dir()
     output_path = output_dir / output_filename
@@ -2072,11 +2014,9 @@ def plot_funding_credit_stress(
         title="How to Read: Funding & Credit Stress",
         content_html=(
             "<h4>Signals in this panel</h4>"
-            "<p><b>SOFR</b>: short-term funding cost. Rising SOFR means money is getting more expensive.</p>"
-            "<p><b>MOVE</b>: U.S. rate volatility. Rising MOVE means bond market stress and weaker risk tolerance.</p>"
-            "<p><b>HY OAS</b>: high-yield credit spread. Widening spread means financing stress is spreading.</p>"
-            "<h4>Rule of thumb</h4>"
-            "<p>When SOFR + MOVE + HY OAS rise together, BTC drawdown risk usually increases.</p>"
+            "<p>SOFR minus same-day IORB in basis points. A premium can reflect calendar effects.</p>"
+            "<p>MOVE tracks Treasury volatility. HY OAS shows high-yield credit spreads. "
+            "Widening spreads indicate more expensive credit. Gaps mean unavailable data.</p>"
         ),
     )
 
@@ -2084,260 +2024,127 @@ def plot_funding_credit_stress(
     return str(output_path)
 
 
-MACRO_COMPONENTS = ["net_liquidity_bil", "sofr", "move", "hy_oas"]
-
-
-def compute_macro_risk_frame(btc_df: pd.DataFrame, macro_df: pd.DataFrame) -> pd.DataFrame:
-    """Daily macro risk score on BTC price dates, with forward BTC returns.
-
-    Components are ranked on a daily calendar covering all macro history (not
-    just the BTC price range), each day only among values known up to that day,
-    so the score history and its validation never use later data.
-    """
-    price = btc_df[["date", "close_price"]].copy()
-    price["date"] = pd.to_datetime(price["date"]).dt.tz_localize(None)
-    macro = macro_df.copy()
-    macro["date"] = pd.to_datetime(macro["date"]).dt.tz_localize(None)
-    missing_cols = [col for col in MACRO_COMPONENTS if col not in macro.columns]
-    if missing_cols:
-        raise ValueError(f"Missing macro columns for risk score chart: {missing_cols}")
-    macro = macro[["date", *MACRO_COMPONENTS]].sort_values("date")
-
-    start = min(price["date"].min(), macro["date"].min())
-    end = max(price["date"].max(), macro["date"].max())
-    frame = (
-        pd.DataFrame({"date": pd.date_range(start, end, freq="D")})
-        .merge(macro, on="date", how="left")
-        .merge(price, on="date", how="left")
-    )
-    for col in MACRO_COMPONENTS:
-        frame[col] = frame[col].ffill()
-
-    frame["net_liquidity_90d_change"] = frame["net_liquidity_bil"].diff(90)
-    # Higher rank = higher risk
-    frame["risk_net_liq"] = 1.0 - known_rank(frame["net_liquidity_90d_change"], MACRO_RANK_MIN_HISTORY)
-    frame["risk_sofr"] = known_rank(frame["sofr"], MACRO_RANK_MIN_HISTORY)
-    frame["risk_move"] = known_rank(frame["move"], MACRO_RANK_MIN_HISTORY)
-    frame["risk_hy_oas"] = known_rank(frame["hy_oas"], MACRO_RANK_MIN_HISTORY)
-    frame["macro_risk_score"] = 100.0 * (
-        MACRO_RISK_SCORE_WEIGHTS["net_liquidity_90d_change"] * frame["risk_net_liq"]
-        + MACRO_RISK_SCORE_WEIGHTS["sofr"] * frame["risk_sofr"]
-        + MACRO_RISK_SCORE_WEIGHTS["move"] * frame["risk_move"]
-        + MACRO_RISK_SCORE_WEIGHTS["hy_oas"] * frame["risk_hy_oas"]
-    )
-
-    merged = frame.dropna(subset=["close_price"]).reset_index(drop=True)
-    merged["fwd_7d_return_pct"] = (merged["close_price"].shift(-7) / merged["close_price"] - 1.0) * 100.0
-    merged["fwd_30d_return_pct"] = (merged["close_price"].shift(-30) / merged["close_price"] - 1.0) * 100.0
-    return merged
-
-
 def plot_macro_risk_score(
     btc_df: pd.DataFrame,
     macro_df: pd.DataFrame,
     output_filename: str = "macro_risk_score.html",
-    auto_open: bool = False,
+    auto_open: bool = True,
 ) -> str:
-    """
-    Plot a composite macro risk score and validate it against forward BTC returns.
-
-    The score blends:
-        - Net liquidity 90D change (decline is riskier)
-        - SOFR level
-        - MOVE level
-        - HY OAS level
-    """
-    merged = compute_macro_risk_frame(btc_df, macro_df)
-    merged = merged.dropna(subset=["macro_risk_score", "close_price", "fwd_30d_return_pct"])
-
-    if merged.empty:
-        raise ValueError("No overlapping data available for macro risk score chart")
-
-    high_risk_mask = merged["macro_risk_score"] >= 70
-    low_risk_mask = merged["macro_risk_score"] <= 30
-
-    high_count = int(high_risk_mask.sum())
-    low_count = int(low_risk_mask.sum())
-    hit_rate = (
-        float((merged.loc[high_risk_mask, "fwd_30d_return_pct"] < 0).mean() * 100.0)
-        if high_count > 0
-        else float("nan")
-    )
-    high_avg = (
-        float(merged.loc[high_risk_mask, "fwd_30d_return_pct"].mean())
-        if high_count > 0
-        else float("nan")
-    )
-    low_avg = (
-        float(merged.loc[low_risk_mask, "fwd_30d_return_pct"].mean())
-        if low_count > 0
-        else float("nan")
-    )
-    if (
-        merged["macro_risk_score"].nunique() > 1
-        and merged["fwd_30d_return_pct"].nunique() > 1
-    ):
-        corr = float(merged["macro_risk_score"].corr(merged["fwd_30d_return_pct"]))
-    else:
-        corr = float("nan")
-
+    """Keep the original URL. Live readings never depend on outcome availability."""
+    d = compute_macro_risk_frame(btc_df, macro_df)
+    latest = d.iloc[-1]
     fig = make_subplots(
         rows=3,
         cols=1,
         shared_xaxes=True,
         vertical_spacing=0.07,
-        row_heights=[0.34, 0.36, 0.30],
+        row_heights=[0.45, 0.30, 0.25],
     )
-
+    # Red is the pressure direction. Blank observations have no classification.
+    lanes = {
+        "Repo bp": d.funding_bp,
+        "Liquidity $bn": -d.liquidity_change,
+        "Baa high": d.elevated.astype(float),
+        "Baa 30D bp": d.credit_change * 100,
+        "Real 90D bp": d.rates_change * 100,
+    }
+    values = pd.DataFrame(lanes)
+    detail = values.copy()
+    detail["Liquidity $bn"] *= -1
     fig.add_trace(
-        go.Scatter(
-            x=merged["date"],
-            y=merged["macro_risk_score"],
-            mode="lines",
-            name="Macro Risk Score",
-            line=dict(color="#8c2d04", width=2.4),
-            hovertemplate="<b>%{x|%Y-%m-%d}</b><br>Risk Score: %{y:.1f}<extra></extra>",
+        go.Heatmap(
+            x=d.date,
+            y=list(lanes),
+            z=np.sign(values.to_numpy().T),
+            customdata=detail.to_numpy().T,
+            zmin=-1,
+            zmax=1,
+            ygap=3,
+            colorscale=[[0, "#168879"], [0.5, "#8994a4"], [1, "#d66046"]],
+            showscale=False,
+            hoverongaps=False,
+            hovertemplate="%{x|%Y-%m-%d}<br>%{y}: %{customdata:.1f}<extra></extra>",
         ),
         row=1,
         col=1,
     )
-
-    fig.add_hline(y=70, line_color="#d62728", line_dash="dash", row=1, col=1)
-    fig.add_hline(y=30, line_color="#2ca02c", line_dash="dash", row=1, col=1)
-
     fig.add_trace(
         go.Scatter(
-            x=merged["date"],
-            y=merged["close_price"],
+            x=d.date,
+            y=d.close_price,
+            name="BTC",
             mode="lines",
-            name="BTC Price",
-            line=dict(color="#111111", width=2.1),
-            hovertemplate="<b>%{x|%Y-%m-%d}</b><br>BTC: $%{y:,.0f}<extra></extra>",
+            text=d.environment,
+            hovertemplate="%{x|%Y-%m-%d}<br>%{text}<br>$%{y:,.0f}<extra></extra>",
         ),
         row=2,
         col=1,
     )
-
+    history = d[d.fwd_30d_return_pct.notna() & d.environment.ne("Unavailable")]
     fig.add_trace(
         go.Scatter(
-            x=merged["date"],
-            y=merged["fwd_30d_return_pct"],
-            mode="lines",
-            name="Forward 30D Return",
-            line=dict(color="#1f77b4", width=2.0),
-            hovertemplate="<b>%{x|%Y-%m-%d}</b><br>Fwd 30D: %{y:.2f}%<extra></extra>",
+            x=history.date,
+            y=history.fwd_30d_return_pct,
+            name="Next 30D (%)",
+            mode="markers",
+            marker=dict(size=3),
+            text=history.environment,
+            hovertemplate="%{x|%Y-%m-%d}<br>%{text}<br>%{y:.1f}%<extra></extra>",
         ),
         row=3,
         col=1,
     )
-
-    fig.add_trace(
-        go.Scatter(
-            x=merged["date"],
-            y=merged["fwd_7d_return_pct"],
-            mode="lines",
-            name="Forward 7D Return",
-            line=dict(color="#ff7f0e", width=1.4, dash="dot"),
-            hovertemplate="<b>%{x|%Y-%m-%d}</b><br>Fwd 7D: %{y:.2f}%<extra></extra>",
-        ),
-        row=3,
-        col=1,
+    through = str(history.date.max().date()) if not history.empty else "pending"
+    high = (
+        "unknown" if pd.isna(latest.elevated) else ("yes" if latest.elevated else "no")
     )
-
-    fig.add_hline(y=0, line_color="rgba(80,80,80,0.5)", line_dash="dot", row=3, col=1)
-
-    # Highlight high-risk windows on all panels.
-    in_window = False
-    start_dt = None
-    for _, r in merged.iterrows():
-        is_high = bool(r["macro_risk_score"] >= 70)
-        if is_high and not in_window:
-            in_window = True
-            start_dt = r["date"]
-        elif (not is_high) and in_window:
-            in_window = False
-            end_dt = r["date"]
-            fig.add_vrect(x0=start_dt, x1=end_dt, fillcolor="rgba(220,53,69,0.08)", line_width=0)
-    if in_window and start_dt is not None:
-        fig.add_vrect(
-            x0=start_dt,
-            x1=merged["date"].iloc[-1],
-            fillcolor="rgba(220,53,69,0.08)",
-            line_width=0,
-        )
-
-    corr_text = f"{corr:.2f}" if np.isfinite(corr) else "N/A"
-    hit_rate_text = f"{hit_rate:.1f}%" if np.isfinite(hit_rate) else "N/A"
-    high_avg_text = f"{high_avg:.2f}%" if np.isfinite(high_avg) else "N/A"
-    low_avg_text = f"{low_avg:.2f}%" if np.isfinite(low_avg) else "N/A"
-    weights_text = (
-        f"NetLiq {MACRO_RISK_SCORE_WEIGHTS['net_liquidity_90d_change']:.2f}, "
-        f"SOFR {MACRO_RISK_SCORE_WEIGHTS['sofr']:.2f}, "
-        f"MOVE {MACRO_RISK_SCORE_WEIGHTS['move']:.2f}, "
-        f"HY OAS {MACRO_RISK_SCORE_WEIGHTS['hy_oas']:.2f}"
-    )
-
+    label, reason, guidance = outlook(latest)
     fig.update_layout(
-        title={
-            "text": (
-                "Macro Risk Score Validation"
-                f"<br><sub>Corr(score, fwd30d)={corr_text} | "
-                f"High-risk hit rate={hit_rate_text} | "
-                f"Avg fwd30d (high/low)={high_avg_text} / {low_avg_text}</sub>"
-                f"<br><sub>Default Weights: {weights_text}</sub>"
-            ),
-            "x": 0.5,
-            "xanchor": "center",
-            "y": 0.97,
-            "yanchor": "top",
-        },
-        template="plotly_white",
-        hovermode="x unified",
-        height=900,
+        title=dict(
+            text=(
+                f"Macro Canary · {latest.date.date()}<br><sub>{label}. {reason} | "
+                f"Real 10Y: {_reading(latest.real_yield, '%', 2)} | Baa high: {high} | "
+                f"Liquidity 90D: {_reading(latest.liquidity_change, ' bn', 0)} | "
+                f"Repo: {_reading(latest.funding_bp, ' bp')} | NFCI: {_reading(latest.nfci, '', 2)} | "
+                f"30D outcomes through {through} | Red: pressure · Teal: relief · Gaps: unavailable</sub>"
+            )
+        ),
         showlegend=True,
-        legend=dict(
-            orientation="h",
-            yanchor="bottom",
-            y=1.04,
-            xanchor="center",
-            x=0.5,
-            bgcolor="rgba(255,255,255,0.9)",
-            bordercolor="rgba(0,0,0,0.15)",
-            borderwidth=1,
-            font=dict(size=11),
-            entrywidthmode="fraction",
-            entrywidth=0.22,
-        ),
-        margin=dict(l=70, r=70, t=180, b=70),
+        legend=dict(orientation="h"),
+        margin=dict(l=88, r=15, t=12, b=38),
+        template="plotly_white",
     )
-
-    fig.update_yaxes(title_text="Risk Score (0-100)", range=[0, 100], row=1, col=1)
-    fig.update_yaxes(title_text="BTC Price (USD, log)", type="log", row=2, col=1)
-    fig.update_yaxes(title_text="Forward Return (%)", row=3, col=1)
-    fig.update_xaxes(title_text="Date", row=3, col=1, rangeslider_visible=True)
-
-    output_dir = get_output_dir()
-    output_path = output_dir / output_filename
-    write_chart_html(fig, output_path, auto_open=auto_open)
+    fig.update_xaxes(rangeslider_visible=False)
+    fig.update_yaxes(type="category", fixedrange=True, row=1, col=1)
+    fig.update_yaxes(title_text="BTC ($)", type="log", row=2, col=1)
+    fig.update_yaxes(title_text="Next 30D (%)", row=3, col=1)
+    path = get_output_dir() / output_filename
+    write_chart_html(fig, path, auto_open=auto_open, guidance=guidance)
     add_info_modal_script(
-        output_path,
-        title="How to Read: Macro Risk Score",
+        path,
+        title="Reading Macro Canary",
         content_html=(
-            "<h4>Score meaning</h4>"
-            "<p><b>Score >= 70</b>: high macro risk regime.<br><b>Score <= 30</b>: low macro risk regime.</p>"
-            "<p>The score combines four components: net liquidity change, SOFR, MOVE, and HY OAS.</p>"
-            f"<p><b>Default weights</b>: NetLiq {MACRO_RISK_SCORE_WEIGHTS['net_liquidity_90d_change']:.2f}, "
-            f"SOFR {MACRO_RISK_SCORE_WEIGHTS['sofr']:.2f}, MOVE {MACRO_RISK_SCORE_WEIGHTS['move']:.2f}, "
-            f"HY OAS {MACRO_RISK_SCORE_WEIGHTS['hy_oas']:.2f}.</p>"
-            "<h4>Validation panel</h4>"
-            "<p>Bottom panel plots forward BTC returns (7D/30D) to check if high score periods"
-            " are followed by weaker performance.</p>"
-            "<p>To tune quickly, edit <code>MACRO_RISK_SCORE_WEIGHTS</code> in <code>visualization.py</code> and regenerate.</p>"
+            "<p>Strong means all three trends agree, mild means two agree. Rising real "
+            "rates, falling liquidity and wider credit spreads count as headwinds. "
+            "The label describes agreement, not the size or likelihood of a BTC move. "
+            "Repo conditions and elevated credit are shown separately. The guidance is a risk management reminder. It does not change automatic purchases.</p>"
+            "<p>Red marks pressure, teal the opposite, grey flat or below the high flag. "
+            "Blank means unavailable. These are conditions, not buy or sell instructions.</p>"
+            "<ul><li>Real Δ tracks the 90-day change in the 10-year real yield.</li>"
+            "<li>Baa Δ tracks the 30-day spread change. "
+            "High means above the prior year's upper quartile, even during recovery.</li>"
+            "<li>Liquidity shows the 90-day change. A decline is red.</li>"
+            "<li>Repo shows SOFR minus IORB. Positive readings can be temporary.</li>"
+            "<li>NFCI above zero indicates tighter than average conditions.</li></ul>"
+            "<h4>Additional context</h4><ul>"
+            f"<li>Broad dollar, 90 days: {_reading(latest.dollar_growth, '%', 2)}</li>"
+            f"<li>Bank loans, 90 days: {_reading(latest.loans_growth, '%', 2)}</li>"
+            f"<li>Net share tightening large and mid-market business loan standards: {_reading(latest.sloos, '%')}</li></ul>"
+            "<p>Returns start at the next close. Daily windows overlap. Historical values use "
+            "delayed, revised data and can change. No BTC values enter the regime.</p>"
         ),
     )
-
-    print(f"✓ Saved macro risk score chart to: {output_path}")
-    return str(output_path)
+    return str(path)
 
 
 def generate_all_charts(df: pd.DataFrame, auto_open: bool = True) -> dict:

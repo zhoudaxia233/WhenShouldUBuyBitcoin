@@ -50,34 +50,22 @@ lsof -i :8000 | awk 'NR!=1 {print $2}' | xargs kill -9; poetry run uvicorn dca_s
 poetry run pytest dca_service/tests -v
 ```
 
-### Macro Risk Score (Quick Config)
+### Macro Canary
 
-The chart `Macro Risk Score` is a weighted blend of macro stress signals:
+Open **Today → Macro Canary** or **Charts → More reference charts → Macro Canary**.
+Strong means all three trends agree, mild means two agree. This describes
+the breadth of macro pressure or relief, not the expected size of a BTC move.
+Read real yields and credit spreads together. Rising real yields with flat
+or narrowing spreads indicate tighter real financing costs without renewed
+spread widening. Check the separate Baa high flag for lingering stress.
+The last line is a risk management reminder, not a backtested trading rule.
+It disappears when trend data is missing. Use the information button for
+dollar, lending and survey context.
 
-- Net Liquidity 90D change
-- SOFR
-- MOVE
-- HY OAS
-
-Default weights are defined in:
-
-- `src/whenshouldubuybitcoin/visualization.py` -> `MACRO_RISK_SCORE_WEIGHTS`
-
-Current defaults:
-
-- `net_liquidity_90d_change`: `0.35`
-- `sofr`: `0.20`
-- `move`: `0.20`
-- `hy_oas`: `0.25`
-
-To quickly tune weights:
-
-1. Edit `MACRO_RISK_SCORE_WEIGHTS` in `visualization.py`
-2. Regenerate charts:
-
-```bash
-poetry run python main.py
-```
+Red marks pressure on that row. Gaps mean unavailable data. The date at
+the top is the monitoring date. Later BTC outcomes appear only after
+the full holding period. Canary does not change BTC fair value or place
+orders. See [the historical study](MACRO_RESEARCH.md) for limitations.
 
 ---
 

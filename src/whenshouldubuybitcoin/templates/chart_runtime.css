@@ -63,6 +63,13 @@ html[data-embedded] .chart-title {
     color: var(--chart-muted);
 }
 
+.chart-guidance {
+    margin: 4px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
 .chart-sub-item {
     display: inline-block;
     margin-right: 12px;

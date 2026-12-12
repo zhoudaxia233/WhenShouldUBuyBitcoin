@@ -230,3 +230,19 @@ def test_futures_zone_labels_are_not_overwritten(btc_df, macro_df, chart_dir):
     assert texts.count("Data: Binance") == 1
     assert "High Leverage" in texts
     assert "Deleveraged" in texts
+
+
+def test_macro_panels_do_not_overlap_in_dark_mode(chart):
+    name, _, html = chart
+    if name in {"macro_risk_score", "funding_credit_stress", "net_liquidity"}:
+        _, layout, _ = _plot_call(html)
+        assert "5% stress threshold" not in html
+        for key, axis in layout.items():
+            if key.startswith("xaxis"):
+                assert axis.get("rangeslider", {}).get("visible") is False
+
+
+def test_canary_guide_is_injected_even_when_css_mentions_button(btc_df, macro_df, chart_dir):
+    html = _build("macro_risk_score", btc_df, macro_df, chart_dir).read_text()
+    assert html.count("btn.id = 'chart-info-button'") == 1
+    assert "Reading Macro Canary" in html

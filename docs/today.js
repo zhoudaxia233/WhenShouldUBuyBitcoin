@@ -367,13 +367,24 @@
             var delta = liquidity.net_liquidity_90d_delta;
             cards.push({
                 label: "Net liquidity",
-                value: delta < 0 ? "Falling" : "Rising",
+                value: delta < 0 ? "Falling" : delta > 0 ? "Rising" : "Flat",
                 detail: signedBillions(delta) + " in 90 days",
                 target: { src: "charts/net_liquidity.html", title: "Net Liquidity" },
             });
         }
         var stress = sectionMetrics(report, "Funding & Credit Stress");
-        if (stress && stress.stress_flags != null) {
+        var canary = sectionMetrics(report, "Macro Canary");
+        if (canary) {
+            cards.push({
+                label: "Macro Canary",
+                guidance: canary.guidance,
+                value: canary.outlook || canary.environment,
+                detail: (canary.explanation ||
+                    (canary.funding_bp == null ? "Repo unavailable" : "SOFR − IORB " + canary.funding_bp.toFixed(1) + " bp")) +
+                    (canary.elevated ? " · Baa elevated" : ""),
+                target: { src: "charts/macro_risk_score.html", title: "Macro Canary" },
+            });
+        } else if (stress && stress.stress_flags != null) {
             cards.push({
                 label: "Funding & credit",
                 value: stress.stress_flags === 0 ? "Calm" : "Stressed",
@@ -616,8 +627,10 @@
             item.appendChild(textSpan("backdrop-label", card.label));
             item.appendChild(textSpan("backdrop-value", card.value));
             item.appendChild(textSpan("backdrop-detail", card.detail));
+            if (card.guidance) item.appendChild(textSpan("backdrop-guidance", card.guidance));
             if (card.target) {
-                linkTo(item, card.target, card.label + ": " + card.value + ", " + card.detail);
+                const description = [card.value, card.detail, card.guidance].filter(Boolean).join(" ");
+                linkTo(item, card.target, card.label + ": " + description);
             }
             grid.appendChild(item);
         });

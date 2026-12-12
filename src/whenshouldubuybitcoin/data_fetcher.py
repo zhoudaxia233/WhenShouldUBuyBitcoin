@@ -475,10 +475,7 @@ def fetch_fred_series_csv_public(
 
         value_col = series_id
         if value_col not in df.columns:
-            # Fallback: use the second column when the series column name changes.
-            if len(df.columns) < 2:
-                raise ValueError(f"Missing value column from FRED for {series_id}")
-            value_col = df.columns[1]
+            raise ValueError(f"Missing value column from FRED for {series_id}")
 
         df = df.rename(columns={"observation_date": "date", value_col: "close_price"})
         df["date"] = pd.to_datetime(df["date"], errors="coerce")
@@ -504,94 +501,28 @@ def fetch_fred_series_csv_public(
 def fetch_macro_liquidity_indicators(
     days: Optional[int] = None, start_date: Optional[str] = None
 ) -> pd.DataFrame:
-    """
-    Fetch macro liquidity indicators used for BTC risk/liquidity dashboards.
+    """Fetch independent feeds and return bounded, availability-aligned daily data."""
+    from .macro import SOURCES, available_daily
 
-    Indicators:
-        - WALCL (Fed total assets, million USD)
-        - WTREGEN (Treasury General Account, million USD)
-        - RRPONTSYD (ON RRP, billion USD)
-        - SOFR (funding rate)
-        - BAMLH0A0HYM2 (HY OAS)
-        - ^MOVE (Treasury volatility index, Yahoo Finance)
-
-    Returns:
-        DataFrame with merged daily fields and computed net liquidity:
-            - date
-            - walcl, wtregen, rrpontsyd, sofr, hy_oas, move
-            - walcl_bil, tga_bil, rrp_bil, net_liquidity_bil
-    """
-    series_map = {
-        "walcl": "WALCL",
-        "wtregen": "WTREGEN",
-        "rrpontsyd": "RRPONTSYD",
-        "sofr": "SOFR",
-        "hy_oas": "BAMLH0A0HYM2",
-    }
-
-    merged_df: Optional[pd.DataFrame] = None
-
-    for output_col, series_id in series_map.items():
-        series_df = fetch_fred_series_csv_public(
-            series_id=series_id,
-            days=days,
-            start_date=start_date,
-        ).rename(columns={"close_price": output_col})
-
-        if merged_df is None:
-            merged_df = series_df
-        else:
-            merged_df = pd.merge(merged_df, series_df, on="date", how="outer")
-
-    if merged_df is None:
+    end = pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()
+    start = start_date or (str((end - pd.Timedelta(days=days)).date()) if days else "2014-01-01")
+    series = {}
+    for key, (code, _, _) in SOURCES.items():
+        try:
+            if key == "move":
+                data = yf.Ticker(code).history(start=start, end=str(end.date()), interval="1d")
+                values = data["Close"]
+            else:
+                data = fetch_fred_series_csv_public(series_id=code, start_date=start)
+                values = data.set_index("date")["close_price"]
+            values.index = pd.to_datetime(values.index).tz_localize(None)
+            series[key] = values
+        except Exception as exc:
+            print(f"Macro feed unavailable: {code} ({type(exc).__name__})")
+    if not series:
         raise ValueError("No macro indicator data was fetched")
-
-    # Fetch MOVE from Yahoo Finance.
-    end_date = datetime.now()
-    if start_date:
-        move_start = pd.to_datetime(start_date).strftime("%Y-%m-%d")
-    elif days:
-        move_start = (end_date - timedelta(days=days)).strftime("%Y-%m-%d")
-    else:
-        move_start = "2002-01-01"
-
-    print(f"Fetching ^MOVE from Yahoo Finance from {move_start}...")
-    move_df = yf.Ticker("^MOVE").history(
-        start=move_start,
-        end=end_date.strftime("%Y-%m-%d"),
-        interval="1d",
-    )
-    if not move_df.empty:
-        move_df = move_df.reset_index()
-        if "Date" in move_df.columns:
-            date_col = "Date"
-        elif "index" in move_df.columns:
-            date_col = "index"
-        elif "date" in move_df.columns:
-            date_col = "date"
-        else:
-            raise ValueError("Could not determine date column for ^MOVE data")
-
-        move_df = move_df.rename(columns={date_col: "date", "Close": "move"})
-        move_df["date"] = pd.to_datetime(move_df["date"]).dt.tz_localize(None)
-        move_df = move_df[["date", "move"]]
-        merged_df = pd.merge(merged_df, move_df, on="date", how="outer")
-    else:
-        print("⚠ Warning: ^MOVE data is empty from Yahoo Finance")
-
-    merged_df = merged_df.sort_values("date").reset_index(drop=True)
-
-    # Unit normalization for net liquidity:
-    # WALCL/WTREGEN are in million USD; RRPONTSYD is in billion USD.
-    merged_df["walcl_bil"] = merged_df["walcl"] / 1000.0
-    merged_df["tga_bil"] = merged_df["wtregen"] / 1000.0
-    merged_df["rrp_bil"] = merged_df["rrpontsyd"]
-    merged_df["net_liquidity_bil"] = (
-        merged_df["walcl_bil"] - merged_df["tga_bil"] - merged_df["rrp_bil"]
-    )
-
-    print(f"✓ Macro indicators fetched with {len(merged_df)} merged rows")
-    return merged_df
+    raw = pd.DataFrame(series).rename_axis("date").reset_index()
+    return available_daily(raw, end)
 
 
 def fetch_mof_japan_yield() -> pd.DataFrame:
