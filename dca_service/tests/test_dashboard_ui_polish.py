@@ -580,3 +580,9 @@ def test_binance_settings_does_not_constrain_shared_header_container():
 
     assert ".container { max-width: 900px; }" not in html
     assert ".app-shell-settings > .dashboard-panel" in css
+
+
+def test_unavailable_canary_fields_are_not_numeric_zero():
+    html = _dashboard_html()
+    for field in ("macro_risk_score", "stress_flags", "net_liquidity_90d_delta"):
+        assert f"Number(macro.{field})" not in html

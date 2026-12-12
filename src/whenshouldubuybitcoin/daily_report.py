@@ -11,6 +11,7 @@ from typing import Any
 
 import pandas as pd
 
+from whenshouldubuybitcoin.macro import outlook
 from whenshouldubuybitcoin.visualization import (
     compute_macro_risk_frame,
     calculate_risk_level,
@@ -115,14 +116,6 @@ def _build_bottoming_volume_section(btc_df: pd.DataFrame) -> dict[str, Any] | No
     }
 
 
-def _calc_macro_score_df(
-    btc_df: pd.DataFrame,
-    macro_df: pd.DataFrame,
-) -> pd.DataFrame:
-    merged = compute_macro_risk_frame(btc_df, macro_df)
-    return merged.dropna(subset=["macro_risk_score", "close_price"]).copy()
-
-
 def build_report_payload(
     btc_df: pd.DataFrame,
     *,
@@ -200,97 +193,65 @@ def build_report_payload(
         payload["sections"].append(bottoming_volume_section)
 
     if macro_df is not None and not macro_df.empty:
-        # Net Liquidity
-        net_df = pd.merge(
-            btc_df[["date", "close_price"]],
-            macro_df[["date", "net_liquidity_bil", "walcl_bil", "tga_bil", "rrp_bil"]],
-            on="date",
-            how="left",
-        ).sort_values("date")
-        for col in ["net_liquidity_bil", "walcl_bil", "tga_bil", "rrp_bil"]:
-            net_df[col] = net_df[col].ffill()
-        net_df["net_liquidity_90d_delta"] = net_df["net_liquidity_bil"].diff(90)
-        net_df = net_df.dropna(subset=["net_liquidity_bil", "close_price"])
-        if not net_df.empty:
-            latest = net_df.iloc[-1]
-            payload["sections"].append(
+        daily = compute_macro_risk_frame(btc_df, macro_df)
+        latest = daily.iloc[-1]
+        label, reason, guidance = outlook(latest)
+        mature = daily.loc[
+            daily.fwd_30d_return_pct.notna() & daily.environment.ne("Unavailable"),
+            "date",
+        ]
+
+        def readings(*keys):
+            return {k: _safe_float(latest.get(k)) for k in keys}
+
+        payload["sections"].extend(
+            [
                 {
                     "chart": "Net Liquidity",
                     "metrics": {
-                        "net_liquidity_bil": _safe_float(latest.get("net_liquidity_bil")),
-                        "net_liquidity_90d_delta": _safe_float(latest.get("net_liquidity_90d_delta")),
-                        "walcl_bil": _safe_float(latest.get("walcl_bil")),
-                        "tga_bil": _safe_float(latest.get("tga_bil")),
-                        "rrp_bil": _safe_float(latest.get("rrp_bil")),
-                        "btc_price": _safe_float(latest.get("close_price")),
+                        **readings(
+                            "net_liquidity_bil", "walcl_bil", "tga_bil", "rrp_bil"
+                        ),
+                        "net_liquidity_90d_delta": _safe_float(latest.liquidity_change),
+                        "btc_price": _safe_float(latest.close_price),
                     },
-                }
-            )
-
-        # Funding & Credit Stress
-        fcs_df = pd.merge(
-            btc_df[["date", "close_price"]],
-            macro_df[["date", "sofr", "move", "hy_oas"]],
-            on="date",
-            how="left",
-        ).sort_values("date")
-        for col in ["sofr", "move", "hy_oas"]:
-            fcs_df[col] = fcs_df[col].ffill()
-        fcs_df = fcs_df.dropna(subset=["sofr", "move", "hy_oas", "close_price"])
-        if not fcs_df.empty:
-            latest = fcs_df.iloc[-1]
-            sofr = _safe_float(latest.get("sofr"))
-            move = _safe_float(latest.get("move"))
-            hy_oas = _safe_float(latest.get("hy_oas"))
-            stress_flags = int(sofr is not None and sofr >= 5.0) + int(
-                move is not None and move >= 120.0
-            ) + int(hy_oas is not None and hy_oas >= 5.0)
-            payload["sections"].append(
+                },
                 {
                     "chart": "Funding & Credit Stress",
                     "metrics": {
-                        "sofr": sofr,
-                        "move": move,
-                        "hy_oas": hy_oas,
-                        "stress_flags": stress_flags,
-                        "btc_price": _safe_float(latest.get("close_price")),
+                        **readings("funding_bp", "move", "hy_oas", "hy_change"),
+                        "btc_price": _safe_float(latest.close_price),
                     },
-                }
-            )
-
-        # Macro Risk Score
-        mrs_df = _calc_macro_score_df(btc_df, macro_df)
-        if not mrs_df.empty:
-            latest = mrs_df.iloc[-1]
-            score = _safe_float(latest.get("macro_risk_score"))
-            regime = "high" if score is not None and score >= 70 else "low" if score is not None and score <= 30 else "neutral"
-            mature_mask = mrs_df["fwd_30d_return_pct"].notna()
-            high_mask = (mrs_df["macro_risk_score"] >= 70) & mature_mask
-            high_sample_count = int(high_mask.sum())
-            high_hit_rate = (
-                float((mrs_df.loc[high_mask, "fwd_30d_return_pct"] < 0).mean() * 100.0)
-                if high_sample_count
-                else None
-            )
-            validation_through = (
-                pd.to_datetime(mrs_df.loc[mature_mask, "date"]).max().date().isoformat()
-                if mature_mask.any()
-                else None
-            )
-            payload["sections"].append(
+                },
                 {
-                    "chart": "Macro Risk Score",
+                    "chart": "Macro Canary",
                     "metrics": {
-                        "score": score,
-                        "regime": regime,
-                        "high_risk_hit_rate": high_hit_rate,
-                        "high_risk_sample_count": high_sample_count,
-                        "validation_through": validation_through,
-                        "fwd_30d_return": _safe_float(latest.get("fwd_30d_return_pct")),
-                        "btc_price": _safe_float(latest.get("close_price")),
+                        **readings(
+                            "real_yield",
+                            "rates_change",
+                            "credit_change",
+                            "liquidity_change",
+                            "funding_bp",
+                            "nfci",
+                            "loans_growth",
+                            "sloos",
+                            "dollar_growth",
+                        ),
+                        "environment": latest.environment,
+                        "outlook": label,
+                        "explanation": reason,
+                        "guidance": guidance,
+                        **{
+                            k: None if pd.isna(latest[k]) else bool(latest[k])
+                            for k in ("elevated", "expanding_improving")
+                        },
+                        "validation_through": mature.max().date().isoformat()
+                        if len(mature)
+                        else None,
                     },
-                }
-            )
+                },
+            ]
+        )
 
     # USD/JPY Risk Map
     if usdjpy_df is not None and not usdjpy_df.empty and yield_df is not None and not yield_df.empty:
@@ -417,15 +378,6 @@ def _number(value: Any, digits: int = 0, *, scale: float = 1.0) -> str:
     return "N/A" if number is None else f"{number * scale:.{digits}f}"
 
 
-def _funding_stress_flags(metrics: dict[str, Any]) -> int | None:
-    values = [_safe_float(metrics.get(key)) for key in ("sofr", "move", "hy_oas")]
-    if any(value is None for value in values):
-        return None
-    return sum(
-        value >= threshold for value, threshold in zip(values, (5.0, 120.0, 5.0))
-    )
-
-
 def _market_conclusion(section: dict[str, Any]) -> tuple[str, str] | None:
     """One factual conclusion per chart, shared by both languages and the overview."""
     chart = section["chart"]
@@ -435,6 +387,7 @@ def _market_conclusion(section: dict[str, Any]) -> tuple[str, str] | None:
         "Net Liquidity": "净流动性",
         "Funding & Credit Stress": "融资与信用压力",
         "Macro Risk Score": "宏观风险评分",
+        "Macro Canary": "宏观环境",
         "USD/JPY Risk Map": "美元兑日元风险",
         "Futures OI & Price": "期货持仓象限",
     }
@@ -469,7 +422,12 @@ def _market_conclusion(section: dict[str, Any]) -> tuple[str, str] | None:
             f"净流动性过去90天{state[1]}。",
         )
     if chart == "Funding & Credit Stress":
-        flags = _funding_stress_flags(m)
+        if "funding_bp" in m:
+            premium = _safe_float(m.get("funding_bp"))
+            if premium is None:
+                return unavailable
+            return (f"SOFR − IORB is {premium:+.1f} bp.", f"SOFR 与 IORB 的利差为{premium:+.1f}个基点。")
+        flags = m.get("stress_flags")  # Archived reports only
         if flags is None:
             return unavailable
         state = (
@@ -480,6 +438,13 @@ def _market_conclusion(section: dict[str, Any]) -> tuple[str, str] | None:
         return (
             f"Funding and credit conditions are {state[0]} ({flags}/3 stress thresholds triggered).",
             f"融资与信用条件{state[1]}（{flags}/3项触发压力阈值）。",
+        )
+    if chart == "Macro Canary":
+        label, reason, guidance = outlook(m)
+        label_zh, reason_zh, guidance_zh = outlook(m, zh=True)
+        return (
+            f"{label}. {reason}" + (f" {guidance}" if guidance else ""),
+            f"{label_zh}。{reason_zh}" + (guidance_zh or ""),
         )
     if chart == "Macro Risk Score":
         score = _safe_float(m.get("score"))
@@ -527,9 +492,12 @@ def _deterministic_en_summary(section: dict[str, Any]) -> str:
             f" WALCL is {_number(m.get('walcl_bil'))} bn, TGA is {_number(m.get('tga_bil'))} bn, and RRP is {_number(m.get('rrp_bil'))} bn."
         )
 
+    if chart == "Macro Canary":
+        return conclusion[0]
+
     if chart == "Funding & Credit Stress":
         return (
-            f"{conclusion[0]} SOFR is {_number(m.get('sofr'), 2)}%, MOVE is {_number(m.get('move'), 1)}, and HY OAS is {_number(m.get('hy_oas'), 2)}%."
+            f"{conclusion[0]} MOVE is {_number(m.get('move'), 1)}, and HY OAS is {_number(m.get('hy_oas'), 2)}%."
         )
 
     if chart == "Macro Risk Score":
@@ -714,9 +682,12 @@ def _deterministic_zh_summary(section: dict[str, Any]) -> str:
             f"WALCL约为{_number(m.get('walcl_bil'), scale=10)}亿美元，TGA约为{_number(m.get('tga_bil'), scale=10)}亿美元，RRP约为{_number(m.get('rrp_bil'), scale=10)}亿美元。"
         )
 
+    if chart == "Macro Canary":
+        return conclusion[1]
+
     if chart == "Funding & Credit Stress":
         return (
-            f"{conclusion[1]}SOFR为{_number(m.get('sofr'), 2)}%，MOVE为{_number(m.get('move'), 1)}，HY OAS为{_number(m.get('hy_oas'), 2)}%。"
+            f"{conclusion[1]}MOVE为{_number(m.get('move'), 1)}，HY OAS为{_number(m.get('hy_oas'), 2)}%。"
         )
 
     if chart == "Macro Risk Score":

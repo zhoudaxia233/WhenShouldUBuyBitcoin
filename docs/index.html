@@ -755,6 +755,13 @@
             color: var(--muted);
         }
 
+        .backdrop-guidance {
+            margin-top: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
         .backdrop-value {
             margin: 6px 0 4px;
             font-size: 20px;
@@ -2959,7 +2966,7 @@
 
                             <div id="ref-macro-score" class="reference-chart" hidden>
                                 <div class="chart-frame" style="--frame-h: 760px; --frame-h-mobile: 560px;">
-                                    <iframe class="chart-iframe" title="Macro Risk Score chart" data-src="charts/macro_risk_score.html"></iframe>
+                                    <iframe class="chart-iframe" title="Macro Canary chart" data-src="charts/macro_risk_score.html"></iframe>
                                 </div>
                             </div>
                             <div id="ref-net-liquidity" class="reference-chart" hidden>
@@ -3004,8 +3011,8 @@
 
                         <div class="reference-grid">
                             <button class="reference-card" type="button" data-ref="macro-score" aria-pressed="false" onclick="toggleReferenceChart('macro-score')">
-                                <span class="reference-card-title">Macro Risk Score</span>
-                                <span class="reference-card-desc">One score from liquidity, funding rates, bond volatility and credit spreads.</span>
+                                <span class="reference-card-title">Macro Canary</span>
+                                <span class="reference-card-desc">Real yields, credit, liquidity and repo pressure alongside subsequent BTC returns.</span>
                                 <span class="reference-tag reference-tag--warn">Unproven signal</span>
                             </button>
                             <button class="reference-card" type="button" data-ref="net-liquidity" aria-pressed="false" onclick="toggleReferenceChart('net-liquidity')">
@@ -3015,7 +3022,7 @@
                             </button>
                             <button class="reference-card" type="button" data-ref="funding-stress" aria-pressed="false" onclick="toggleReferenceChart('funding-stress')">
                                 <span class="reference-card-title">Funding &amp; Credit Stress</span>
-                                <span class="reference-card-desc">SOFR, bond-market volatility (MOVE) and high-yield credit spreads.</span>
+                                <span class="reference-card-desc">SOFR minus IORB, bond-market volatility (MOVE) and high-yield credit spreads.</span>
                                 <span class="reference-tag">Macro backdrop</span>
                             </button>
                             <button class="reference-card" type="button" data-ref="futures-oi" aria-pressed="false" onclick="toggleReferenceChart('futures-oi')">

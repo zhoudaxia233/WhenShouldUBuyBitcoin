@@ -87,7 +87,7 @@ def test_build_report_payload_includes_non_excluded_sections():
     assert "Valuation Ratios" not in charts
     assert "Price Comparison" not in charts
     assert "MA Cross Analysis" in charts
-    assert "Macro Risk Score" in charts
+    assert "Macro Canary" in charts
     assert "Net Liquidity" in charts
     assert "Funding & Credit Stress" in charts
     assert "USD/JPY Risk Map" in charts

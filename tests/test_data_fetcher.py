@@ -240,7 +240,7 @@ class TestMacroLiquidityIndicators:
         def fred_side_effect(series_id, days=None, start_date=None):
             series_values = {
                 "WALCL": [900000.0, 901000.0],  # million USD
-                "WTREGEN": [80000.0, 81000.0],  # million USD
+                "WDTGAL": [80000.0, 81000.0],  # million USD
                 "RRPONTSYD": [500.0, 490.0],    # billion USD
                 "SOFR": [5.3, 5.29],
                 "BAMLH0A0HYM2": [3.5, 3.45],

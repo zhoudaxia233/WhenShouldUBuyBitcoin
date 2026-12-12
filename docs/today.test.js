@@ -336,6 +336,20 @@ describe("Today rendering", () => {
         return window;
     }
 
+    it("shows guidance as a separate accessible line only when available", async () => {
+        const { document, TodayView } = await openToday();
+        document.body.innerHTML = '<div id="todayBackdrop"></div>';
+        const metrics = {outlook:"Strong headwind for BTC", explanation:"Rates rose.", guidance:"Avoid leverage."};
+        const report = {sections:[{chart:"Macro Canary", metrics}]};
+        TodayView.renderBackdrop(report);
+        const card = document.querySelector("#todayBackdrop button");
+        expect(card.querySelector(".backdrop-guidance").textContent).toBe(metrics.guidance);
+        expect(card.getAttribute("aria-label")).toContain(metrics.guidance);
+        metrics.guidance = null;
+        TodayView.renderBackdrop(report);
+        expect(document.querySelector(".backdrop-guidance")).toBeNull();
+    });
+
     // Regression: the second and third rows opened a viewer hidden inside
     // the Charts panel. Each row must reach its own destination.
     it("sends the DCA row to the backtest, extra buy to the cycle panel, on-chain to its chart", async () => {
@@ -377,4 +391,24 @@ describe("Today rendering", () => {
         expect(doc.querySelector("#todayCycleHistory .measure-title").textContent).toBe("After past days at 6 of 6");
         expect(doc.querySelectorAll("#todayCycleHistory .cy-stat").length).toBe(3);
     });
+});
+
+it("links the diagnostic regime without a risk score", () => {
+    const report = {sections: [{chart:"Macro Canary", metrics:{environment:"Dual tightening", funding_bp:-8}}]};
+    expect(today.buildBackdrop(report).find(c => c.label === "Macro Canary")).toMatchObject({
+        value:"Dual tightening", target:{src:"charts/macro_risk_score.html"}
+    });
+});
+
+it("keeps elevated credit visible during a recovery", () => {
+    const report = {sections: [{chart:"Macro Canary", metrics:{environment:"Easing / narrower credit", elevated:true}}]};
+    expect(today.buildBackdrop(report)[0].detail).toContain("Baa elevated");
+});
+
+it("leads with BTC impact and explains the drivers", () => {
+    const metrics = {environment:"Dual tightening", outlook:"Strong headwind for BTC", explanation:"Rates rose.", elevated:true};
+    const card = today.buildBackdrop({sections:[{chart:"Macro Canary", metrics}]})[0];
+    expect(card.value).toBe(metrics.outlook);
+    expect(card.detail).toContain(metrics.explanation);
+    expect(card.detail).toContain("Baa elevated");
 });
