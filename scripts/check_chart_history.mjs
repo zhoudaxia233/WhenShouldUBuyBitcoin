@@ -13,7 +13,14 @@ try {
             if (pathname === "/") return route.fulfill({ path: "docs/index.html" });
             if (pathname === "/today.js") return route.fulfill({ path: "docs/today.js" });
             if (pathname.startsWith("/charts/")) {
-                return route.fulfill({ contentType: "text/html", body: "<p>Chart loaded</p>" });
+                return route.fulfill({ contentType: "text/html", body: `
+                    <script>
+                        const frame = window.frameElement;
+                        if (frame.id === "chartFullscreenFrame") {
+                            frame.dataset.initialVisibility = getComputedStyle(frame).visibility;
+                        }
+                    </script>
+                    <p>Chart loaded</p>` });
             }
             return route.abort();
         });
@@ -35,6 +42,9 @@ try {
             }
             await card.click();
             await page.frameLocator("#chartFullscreenFrame").getByText("Chart loaded").waitFor();
+            const frame = page.locator("#chartFullscreenFrame");
+            assert.equal(await frame.getAttribute("data-initial-visibility"), "hidden");
+            assert(await frame.isVisible());
             await page.goBack();
             await page.locator("#chartFullscreen").waitFor({ state: "hidden" });
             assert(await card.evaluate(el => document.activeElement === el &&

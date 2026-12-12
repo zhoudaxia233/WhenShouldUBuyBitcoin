@@ -3600,6 +3600,7 @@
             });
             const fullscreenFrame = document.getElementById('chartFullscreenFrame');
             if (fullscreenFrame && fullscreenFrame.dataset.src) {
+                fullscreenFrame.style.visibility = 'hidden';
                 fullscreenFrame.contentWindow.location.replace(chartFrameSrc(fullscreenFrame.dataset.src, 'full'));
             }
             if (window.Chart) {
@@ -3749,6 +3750,9 @@
             document.getElementById('chartFullscreenTitle').textContent = title;
             frame.title = `${title} chart, full screen`;
             frame.dataset.src = src;
+            // Keep the dialog's themed surface visible during the initial white paint.
+            frame.style.visibility = 'hidden';
+            frame.addEventListener('load', () => { frame.style.visibility = ''; });
             frame.src = chartFrameSrc(src, 'full');
             previous.replaceWith(frame);
             dialog.hidden = false;
