@@ -6,6 +6,9 @@ Provides:
 - POST /auth/login: Process login
 - POST /auth/logout: Log out user
 """
+from typing import Literal
+from pydantic import BaseModel
+from dca_service.auth.dependencies import get_current_user
 from fastapi import APIRouter, Request, Form, Depends
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -30,6 +33,18 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 # Checked against when the email is unknown, so both cases take bcrypt time
 # and response timing does not reveal which emails have accounts.
 _UNKNOWN_USER_PASSWORD_HASH = hash_password("unknown-user-timing-equalizer")
+
+
+class CurrencyChoice(BaseModel):
+    currency: Literal["EUR", "USD"]
+
+
+@router.put("/funding-currency")
+def set_currency(choice: CurrencyChoice, user: User = Depends(get_current_user),
+                 db: Session = Depends(get_session)):
+    user.funding_currency = choice.currency
+    db.commit()
+    return {"currency": choice.currency}
 
 
 @router.get("/login", response_class=HTMLResponse)

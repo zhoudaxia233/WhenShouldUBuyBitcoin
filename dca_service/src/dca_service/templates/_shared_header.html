@@ -22,7 +22,11 @@
     <div class="user-chip" aria-label="Signed in account">
         <span class="user-avatar" aria-hidden="true">{{ user.email[:1] }}</span>
         <div class="user-meta">
-            <span class="user-email" title="{{ user.email }}">{{ user.email }}</span>
+            <button type="button" class="account-trigger" data-bs-toggle="modal" data-bs-target="#accountSettings"
+                    aria-haspopup="dialog" aria-label="Account settings for {{ user.email }}">
+                <span class="user-email" title="{{ user.email }}">{{ user.email }}</span>
+                <i class="bi bi-gear" aria-hidden="true"></i>
+            </button>
             <form method="POST" action="/api/auth/logout" class="logout-form">
                 <button type="submit" class="logout-btn">Sign out</button>
             </form>
@@ -80,7 +84,12 @@
             <li><a class="dropdown-item" href="/analysis/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> WSUB₿ public site</a></li>
             {% if user %}
             <li><hr class="dropdown-divider"></li>
-            <li class="dropdown-item-text small text-muted text-truncate">{{ user.email }}</li>
+            <li>
+                <button type="button" class="dropdown-item py-2" data-bs-toggle="modal"
+                        data-bs-target="#accountSettings" aria-haspopup="dialog">
+                    <i class="bi bi-gear" aria-hidden="true"></i> Account settings
+                </button>
+            </li>
             <li>
                 <form method="POST" action="/api/auth/logout" class="logout-form w-100">
                     <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Sign out</button>
@@ -90,3 +99,48 @@
         </ul>
     </div>
 </nav>
+{% if user %}
+<style>
+.account-trigger {
+    display:flex; align-items:center; gap:.5rem; padding:.35rem 0;
+    border:0; background:transparent; color:var(--dashboard-muted); border-radius:.35rem;
+}
+.account-trigger:hover, .account-trigger:focus-visible { color:var(--dashboard-accent); }
+.account-trigger:hover .user-email { text-decoration:underline; text-underline-offset:.2em; }
+.account-trigger:focus-visible { outline:2px solid var(--dashboard-accent); outline-offset:2px; }
+#accountSettings .modal-dialog { --bs-modal-width:26rem; }
+#accountSettings .modal-footer .btn { min-width:5rem; }
+@media (max-width:575.98px) {
+    #accountSettings .modal-footer .btn { flex:1; min-height:44px; }
+    #fundingCurrency { min-height:44px; font-size:1rem; }
+}
+</style>
+<div class="modal fade" id="accountSettings" tabindex="-1" aria-labelledby="accountTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content" id="accountForm">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="accountTitle">Account settings</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <dl class="mb-4">
+                    <dt class="small text-body-secondary fw-normal mb-1">Email</dt>
+                    <dd class="text-break mb-0">{{ user.email }}</dd>
+                </dl>
+                <label for="fundingCurrency" class="form-label">Funding currency</label>
+                <select id="fundingCurrency" class="form-select" aria-describedby="fundingHelp">
+                    <option value="EUR"{% if user.funding_currency != 'USD' %} selected{% endif %}>EUR · Euro</option>
+                    <option value="USD"{% if user.funding_currency == 'USD' %} selected{% endif %}>USD · US dollar</option>
+                </select>
+                <div id="fundingHelp" class="form-text">Choose EUR to see your estimated euro investment on Overview. Dashboard stays in USD. Your trades and strategy stay unchanged.</div>
+                <div class="alert alert-danger small mt-3 mb-0" role="alert" hidden></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary" disabled>Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script defer src="{{ asset_url('account_currency.js') }}"></script>
+{% endif %}

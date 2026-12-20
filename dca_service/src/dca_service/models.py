@@ -212,6 +212,11 @@ class EmailSettings(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 
+class EuroReference(SQLModel, table=True):
+    day: str = Field(primary_key=True)
+    usd: float
+
+
 class User(SQLModel, table=True):
     """
     User model for authentication.
@@ -224,6 +229,7 @@ class User(SQLModel, table=True):
     password_hash: str  # Bcrypt hashed password
     is_active: bool = Field(default=True)
     is_admin: bool = Field(default=False)
+    funding_currency: str = Field(default="EUR")
     # Stored in the session cookie at login; bumping it revokes every copy of that cookie.
     session_version: int = Field(default=0)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

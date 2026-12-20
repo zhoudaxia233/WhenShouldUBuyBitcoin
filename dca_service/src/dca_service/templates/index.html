@@ -1579,6 +1579,9 @@
                 </aside>
             </div>
 
+            {% if user and user.funding_currency == 'EUR' %}
+            {% include "_euro_portfolio.html" %}
+            {% endif %}
             <div class="reserve-chart-head">
                 <h2 class="home-section-title">Price and your cost</h2>
                 <div class="reserve-legend" aria-hidden="true">
@@ -4603,6 +4606,7 @@
         let latestReserveWallet = null;
 
         function renderReserveChart() {
+            window.renderEuroPortfolio?.(latestReserveWallet);
             const root = document.getElementById('reserveChart');
             if (!root || !window.ReserveChart || !latestReservePnl) return;
             if (!reserveChart) reserveChart = window.ReserveChart.mount(root);
@@ -4668,7 +4672,8 @@
                 }
                 
                 // 2. Fetch fresh wallet data
-                const response = await fetch('/api/wallet/summary');
+                const response = await fetch('/api/wallet/overview');
+                if (!response.ok) throw new Error('Wallet unavailable');
                 const data = await response.json();
                 saveToCache('wallet_summary', data);
                 
