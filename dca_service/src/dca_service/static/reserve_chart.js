@@ -185,13 +185,19 @@
         });
     }
 
-    function readoutHtml(r) {
+    function readoutHtml(r, showUsd) {
         var label = r.live ? "Bitcoin held" : "Bought by " + shortDate(r.t, true);
         var pnl = "";
         if (r.pnlPct !== null) {
             var up = r.pnlPct >= 0;
-            pnl = '<span class="reserve-pnl ' + (up ? "is-up" : "is-down") + '">' +
-                (up ? "+" : "−") + Math.abs(r.pnlPct).toFixed(1) + "% vs avg cost</span>";
+            var amount = showUsd
+                ? "$" + Math.abs((r.price - r.avg) * r.btc).toLocaleString("en-US", {
+                    minimumFractionDigits: 2, maximumFractionDigits: 2
+                })
+                : Math.abs(r.pnlPct).toFixed(1) + "% vs avg cost";
+            pnl = '<button type="button" class="reserve-pnl ' + (up ? "is-up" : "is-down") +
+                '" title="Show unrealized P&amp;L ' + (showUsd ? "as a percentage" : "in USD") + '">' +
+                (up ? "+" : "−") + amount + "</button>";
         }
         // Always present, so the readout keeps its height while scrubbing
         var week = '<span class="reserve-readout-week">' + (r.live ? "This week" : "That week") + " " + (r.week
@@ -217,6 +223,22 @@
         var rangeGroup = rootEl.querySelector("[data-reserve-range]");
         var state = { series: null, current: {}, range: "1y", hover: null, view: [], geom: null, signature: "" };
         var frame = 0;
+        var showUsd = false;
+
+        function updateReadout() {
+            if (!readout) return;
+            var focused = readout.contains(document.activeElement);
+            readout.innerHTML = readoutHtml(readoutAt(state.series, state.hover, state.current), showUsd);
+            if (focused) readout.querySelector(".reserve-pnl")?.focus({ preventScroll: true });
+        }
+
+        if (readout) {
+            readout.addEventListener("click", function (event) {
+                if (!event.target.closest(".reserve-pnl")) return;
+                showUsd = !showUsd;
+                updateReadout();
+            });
+        }
 
         // Without app.css (an old cached copy) the canvas would take its CSS size
         // from its own bitmap, and every redraw would grow it by devicePixelRatio.
@@ -364,7 +386,7 @@
                 ctx.stroke();
             });
 
-            if (readout) readout.innerHTML = readoutHtml(readoutAt(state.series, state.hover, state.current));
+            updateReadout();
         }
 
         function pick(clientX) {

@@ -66,6 +66,23 @@ function mountChart() {
 }
 
 describe("reserve chart with a polled price", () => {
+    it("toggles total P&L between percentage and USD across price and date changes", () => {
+        const { chart, key } = mountChart();
+        const badge = () => document.querySelector("button.reserve-pnl");
+        const wallet = { currentBtc: 0.25, currentPrice: 66900, currentAvg: 100000 };
+        chart.setData(PNL, wallet);
+        expect(badge()?.textContent).toBe("−33.1% vs avg cost");
+        badge().click();
+        expect(badge().textContent).toBe("−$8,275.00");
+        chart.setData(PNL, { ...wallet, currentPrice: 100005 });
+        expect(badge().textContent).toBe("+$1.25");
+        key("ArrowLeft");
+        expect(badge().textContent).toBe("+$7.92");
+        key("Escape");
+        badge().click();
+        expect(badge().textContent).toBe("+0.0% vs avg cost");
+    });
+
     it("shows each new price in the live readout", () => {
         const { chart, readout } = mountChart();
         chart.setData(PNL, { currentBtc: 0.275, currentPrice: 130, currentAvg: 91.2 });

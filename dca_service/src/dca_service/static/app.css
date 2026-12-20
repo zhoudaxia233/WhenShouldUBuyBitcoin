@@ -1400,6 +1400,9 @@ html[data-theme="dark"] {
 }
 
 .reserve-pnl {
+    border: 0;
+    cursor: pointer;
+    min-height: 24px;
     display: inline-block;
     padding: 1px 10px;
     border-radius: 999px;
