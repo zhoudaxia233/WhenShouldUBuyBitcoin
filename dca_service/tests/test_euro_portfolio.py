@@ -224,3 +224,16 @@ def test_funding_is_secondary_to_usd(client, test_user, session):
     session.commit()
     page = client.get("/").text
     assert 'data-reserve-readout' in page and 'data-eur-total' not in page
+
+
+def test_account_modal_is_shared_by_both_triggers(client):
+    for path in ("/", "/strategy", "/settings/api-token"):
+        html = client.get(path).text
+        assert html.count('data-bs-target="#accountSettings"') == 2
+        assert html.count('id="accountSettings"') == 1
+        assert 'aria-labelledby="accountTitle"' in html
+        assert 'modal-dialog-centered modal-dialog-scrollable' in html
+        assert '<form class="modal-content" id="accountForm">' in html
+        assert '<label for="fundingCurrency"' in html
+        assert 'name="email"' not in html.split('id="accountForm">')[1].split('</form>')[0]
+        assert 'class="account-currency"' not in html
