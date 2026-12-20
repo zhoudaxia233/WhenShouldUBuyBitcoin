@@ -1,0 +1,23 @@
+<details id="euroPortfolio">
+    <summary>Invested in EUR <strong data-eur-total>—</strong></summary>
+    <p data-status role="status">Loading exchange rates…</p>
+    <dl hidden>
+        {% for key, label in [('value','Current value'), ('average','Avg cost / BTC'), ('total','Total P&L in EUR'), ('price','BTC price P&L'), ('fx','FX P&L'), ('weighted','Avg EUR/USD'), ('current','Latest EUR/USD')] %}
+        <div><dt>{{ label }}</dt><dd data-eur="{{ key }}"></dd></div>
+        {% endfor %}
+    </dl>
+    <small hidden>Estimates only. Available EUR to USDC conversions are matched oldest first. Unmatched buys use ECB rates on the buy date or the average within ±3 days, then ±7 days. Stablecoins count as USD. Unknown conversion fees are excluded.</small>
+</details>
+<style>
+#euroPortfolio {padding:1rem 0;border-top:1px solid var(--dashboard-border);margin-top:1rem}
+#euroPortfolio summary {cursor:pointer;color:var(--dashboard-muted);font-size:.9rem}
+#euroPortfolio strong {color:var(--dashboard-text);margin-left:.5rem;font-variant-numeric:tabular-nums}
+#euroPortfolio[open] summary {margin-bottom:.6rem}
+#euroPortfolio dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:.9rem 0}
+#euroPortfolio dt,#euroPortfolio small,#euroPortfolio p {font-size:.78rem;font-weight:400;color:var(--dashboard-muted);margin:0}
+#euroPortfolio dd {font-weight:600;font-variant-numeric:tabular-nums;margin:0;overflow-wrap:anywhere}
+#euroPortfolio dd.gain {color:var(--dashboard-success)}
+#euroPortfolio dd.loss {color:var(--dashboard-danger)}
+@media(max-width:900px){ #euroPortfolio dl {grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script src="{{ asset_url('euro_portfolio.js') }}"></script>

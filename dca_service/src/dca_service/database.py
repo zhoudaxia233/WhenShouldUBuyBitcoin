@@ -211,6 +211,11 @@ def _migrate_users_table():
         existing_column_names = {
             row[0] for row in session.exec(text("SELECT name FROM pragma_table_info('users')")).all()
         }
+        if 'funding_currency' not in existing_column_names:
+            session.exec(text(
+                "ALTER TABLE users ADD COLUMN funding_currency TEXT NOT NULL DEFAULT 'EUR'"
+            ))
+            session.commit()
         if 'session_version' not in existing_column_names:
             logger.info("Adding 'session_version' column to users table...")
             session.exec(text(

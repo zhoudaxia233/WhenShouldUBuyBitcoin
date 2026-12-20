@@ -1,3 +1,23 @@
+{% macro currency_picker(user) %}
+<details class="account-currency">
+    <summary class="user-email" title="{{ user.email }}">{{ user.email }}</summary>
+    <label>Funding currency
+        <select class="form-select form-select-sm" data-currency="{{ user.funding_currency }}">
+            {% for code in ('EUR', 'USD') %}
+            <option value="{{ code }}"{% if code == user.funding_currency %} selected{% endif %}>{{ code }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <small class="d-block">Dashboard stays in USD.</small>
+    <small role="alert"></small>
+</details>
+{% endmacro %}
+<style>
+.account-currency summary {cursor:pointer;display:list-item}
+.account-currency label {font-size:.78rem;color:var(--dashboard-muted);margin:.4rem 0}
+.account-currency small {white-space:normal}
+</style>
+<script defer src="{{ asset_url('account_currency.js') }}"></script>
 {% set page_labels = {'dashboard': 'Overview', 'stats': 'Insights', 'strategy': 'Strategy', 'binance': 'Binance', 'api_token': 'API token', 'admin': 'Diagnostics'} %}
 <header class="dashboard-header app-sidebar">
     <a href="/" class="brand-lockup">
@@ -22,7 +42,7 @@
     <div class="user-chip" aria-label="Signed in account">
         <span class="user-avatar" aria-hidden="true">{{ user.email[:1] }}</span>
         <div class="user-meta">
-            <span class="user-email" title="{{ user.email }}">{{ user.email }}</span>
+            {{ currency_picker(user) }}
             <form method="POST" action="/api/auth/logout" class="logout-form">
                 <button type="submit" class="logout-btn">Sign out</button>
             </form>
@@ -67,7 +87,7 @@
         <span>Strategy</span>
     </a>
     <div class="dropup mobile-bottom-more">
-        <button class="mobile-bottom-nav-item mobile-bottom-nav-button dropdown-toggle{% if active_page in ['binance', 'api_token', 'admin'] %} active{% endif %}" type="button" id="mobileMoreDropdown" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More" title="More">
+        <button class="mobile-bottom-nav-item mobile-bottom-nav-button dropdown-toggle{% if active_page in ['binance', 'api_token', 'admin'] %} active{% endif %}" type="button" id="mobileMoreDropdown" data-bs-auto-close="outside" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More" title="More">
             <i class="bi bi-three-dots" aria-hidden="true"></i>
             <span>More</span>
         </button>
@@ -80,7 +100,7 @@
             <li><a class="dropdown-item" href="/analysis/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> WSUB₿ public site</a></li>
             {% if user %}
             <li><hr class="dropdown-divider"></li>
-            <li class="dropdown-item-text small text-muted text-truncate">{{ user.email }}</li>
+            <li class="dropdown-item-text small text-muted text-truncate">{{ currency_picker(user) }}</li>
             <li>
                 <form method="POST" action="/api/auth/logout" class="logout-form w-100">
                     <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Sign out</button>

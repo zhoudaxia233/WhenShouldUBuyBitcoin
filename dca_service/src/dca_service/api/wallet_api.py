@@ -19,7 +19,7 @@ from dca_service.api.schemas import (
     VenueBalanceUpdate,
     WalletSummary,
 )
-from dca_service.services import etp_holdings, external_buys, fx_rates
+from dca_service.services import etp_holdings, euro_portfolio, external_buys, fx_rates
 from dca_service.services.binance_client import BinanceClient
 from dca_service.services.security import decrypt_text, encrypt_text
 from dca_service.core.logging import logger
@@ -81,7 +81,7 @@ def _as_utc(value: Optional[datetime]) -> Optional[datetime]:
     return value
 
 
-async def fetch_wallet_summary(session: Session) -> WalletSummary:
+async def fetch_wallet_summary(session: Session, *, include_euro=False):
     """
     Fetch comprehensive wallet information.
     Reusable function for both API and internal services.
@@ -106,9 +106,13 @@ async def fetch_wallet_summary(session: Session) -> WalletSummary:
     binance_cost_known = True  # False when Binance is set up but its cost basis could not be read
     current_price = 0.0
     
+    buys = []
+    funding = []
+    history_known = True
     # Try to get Binance data
     client = _get_binance_client(session)
     if client:
+        history_known = False
         binance_cost_known = False
         try:
             # Fetch balances
@@ -120,6 +124,12 @@ async def fetch_wallet_summary(session: Session) -> WalletSummary:
             
             # Cost basis of every Binance BTC buy, in USD
             buys = await client.get_btc_buys()
+            history_known = True
+            if include_euro and any(b.get("kind") == "BTCUSDC" or b.get("source_asset") == "USDC" for b in buys):
+                try:
+                    funding = await client.euro_funding(min(b["time"] for b in buys))
+                except Exception:
+                    logger.warning("Could not load USDC funding, using reference rates")
             binance_bought_btc = sum(b["btc"] for b in buys)
             binance_bought_cost = sum(b["quote_amount"] * _usd_per(b["currency"], b["day"]) for b in buys)
             hot_wallet_avg_price = binance_bought_cost / binance_bought_btc if binance_bought_btc > 0 else 0.0
@@ -173,7 +183,7 @@ async def fetch_wallet_summary(session: Session) -> WalletSummary:
     hot_wallet_value = hot_wallet_balance * current_price
     total_value = total_btc * current_price
     
-    return WalletSummary(
+    summary = WalletSummary(
         cold_wallet_balance=cold_wallet_balance,
         hot_wallet_balance=hot_wallet_balance,
         hot_wallet_avg_price=hot_wallet_avg_price,
@@ -195,6 +205,23 @@ async def fetch_wallet_summary(session: Session) -> WalletSummary:
         cold_wallet_source=settings.cold_wallet_source,
         cold_wallet_updated_at=cold_wallet_updated_at,
     )
+
+
+    if not include_euro:
+        return summary
+    euro = None
+    if history_known:
+        try:
+            euro = await euro_portfolio.overview(session, buys, external, etp, funding)
+            euro["unpriced"] = total_btc > bought_btc + 1e-8
+        except Exception:
+            logger.warning("Euro performance unavailable")
+    return {**summary.model_dump(), "euro": euro}
+
+
+@router.get("/overview")
+async def wallet_overview(session: Session = Depends(get_session), user: User = Depends(get_current_user)):
+    return await fetch_wallet_summary(session, include_euro=user.funding_currency == "EUR")
 
 
 @router.get("/summary", response_model=WalletSummary)

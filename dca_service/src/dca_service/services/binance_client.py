@@ -18,6 +18,7 @@ class OrderStatusUnknownError(Exception):
 
 # Auto-Invest purchases of windows that have ended never change: read each once
 # per process. Keyed by (API key, window number).
+_convert_closed: Dict[tuple, list] = {}
 _auto_invest_closed: Dict[tuple, list] = {}
 
 AUTO_INVEST_START_MS = 1640995200000  # 2022-01-01, before Binance launched Auto-Invest
@@ -360,6 +361,7 @@ class BinanceClient:
         (the last 1000 trades of each pair, the API's limit); a card purchase costs the
         whole amount paid, its fee included; an Auto-Invest purchase what it spent plus its fee.
         """
+        self.card_funding = []
         buys = await self._auto_invest_btc_buys()
         for symbol, currency in self.BTC_BUY_PAIRS:
             trades = await self._request("GET", "/api/v3/myTrades", params={"symbol": symbol, "limit": 1000}, signed=True)
@@ -377,6 +379,10 @@ class BinanceClient:
             }, signed=True)
             rows = response.get("data") or []
             for r in rows:
+                if (r.get("cryptoCurrency") == "USDC" and r.get("status") == "Completed"
+                        and r.get("fiatCurrency") == "EUR"):
+                    self.card_funding.append((self._when(r["createTime"])["time"],
+                                              float(r["obtainAmount"]), float(r["sourceAmount"])))
                 if r.get("cryptoCurrency") == "BTC" and r.get("status") == "Completed":
                     buys.append({**self._when(r["createTime"]), "kind": "CARD", "ref": f"CARD:{r.get('orderNo')}",
                                  "btc": float(r["obtainAmount"]), "quote_amount": float(r["sourceAmount"]),
@@ -385,6 +391,65 @@ class BinanceClient:
             if len(rows) < self.CARD_PAGE_SIZE:
                 return buys
             page += 1
+
+    async def euro_funding(self, first_buy):
+        """EUR spent for USDC, net of known spot commission. Negative lots consume USDC."""
+        lots = list(getattr(self, "card_funding", []))
+        for symbol in ("EURUSDC", "USDCEUR"):
+            try:
+                rows = await self.get_all_btc_trades(symbol)
+            except ValueError:
+                continue  # Pair unavailable or access restricted
+            for row in rows:
+                base, quote = float(row["qty"]), float(row["quoteQty"])
+                eur, usdc = (base, quote) if symbol == "EURUSDC" else (quote, base)
+                buying_usdc = bool(row["isBuyer"]) == (symbol == "USDCEUR")
+                if not buying_usdc:
+                    usdc = -usdc
+                fee = float(row.get("commission") or 0)
+                if row.get("commissionAsset") == "USDC":
+                    usdc -= fee
+                elif row.get("commissionAsset") == "EUR":
+                    eur += fee
+                lots.append((self._when(row["time"])["time"], usdc, eur))
+        # Convert accepts up to 30 days. Include a funding window before
+        # the first BTC buy and reuse completed windows across refreshes.
+        window = 30 * 86400000
+        now = int(time.time() * 1000)
+        start = (int(first_buy.timestamp() * 1000) // window - 1) * window
+        while start <= now:
+            end = min(now, start + window - 1)
+            key = (self.api_key, start)
+            if key in _convert_closed:
+                lots.extend(_convert_closed[key])
+            else:
+                try:
+                    found = await self._conversion_window(start, end)
+                except ValueError:
+                    break
+                lots.extend(found)
+                if end < now:
+                    _convert_closed[key] = found
+            start += window
+        return lots
+
+    async def _conversion_window(self, start, end):
+        response = await self._request("GET", "/sapi/v1/convert/tradeFlow", params={
+            "startTime": start, "endTime": end, "limit": 1000,
+        }, signed=True)
+        if response.get("moreData") and start < end:
+            mid = (start + end) // 2
+            return await self._conversion_window(start, mid) + await self._conversion_window(mid + 1, end)
+        lots = []
+        for row in response["list"]:
+            if row["orderStatus"] != "SUCCESS":
+                continue
+            moment = self._when(row["createTime"])["time"]
+            if row["fromAsset"] == "EUR" and row["toAsset"] == "USDC":
+                lots.append((moment, float(row["toAmount"]), float(row["fromAmount"])))
+            elif row["fromAsset"] == "USDC":
+                lots.append((moment, -float(row["fromAmount"]), 0))
+        return lots
 
     async def _auto_invest_btc_buys(self) -> list:
         now = int(time.time() * 1000)
@@ -420,7 +485,7 @@ class BinanceClient:
                 if r.get("transactionFeeUnit") == source:
                     spent += fee
                 buys.append({**self._when(r["transactionDateTime"]), "kind": "AUTO_INVEST",
-                             "ref": f"AUTO_INVEST:{r.get('id')}",
+                             "source_asset": source, "ref": f"AUTO_INVEST:{r.get('id')}",
                              "btc": float(r["targetAssetAmount"]), "quote_amount": spent,
                              "currency": "USD" if source in STABLECOINS else source,
                              "fee_amount": fee, "fee_asset": r.get("transactionFeeUnit")})
