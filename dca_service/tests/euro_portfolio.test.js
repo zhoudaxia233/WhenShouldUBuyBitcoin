@@ -13,6 +13,17 @@ beforeEach(() => {
     window.renderEuroPortfolio(wallet);
 });
 
+test('the EUR summary starts collapsed and respects the user choice across ticks', () => {
+    const section = document.querySelector('#euroPortfolio');
+    expect(section.hasAttribute('open')).toBe(false);
+    expect(section.querySelector('summary').textContent.trim()).toBe('Invested in EUR €3,000.00');
+    for (const expanded of [true, false]) {
+        section.toggleAttribute('open', expanded);
+        window.renderEuroPortfolio({...wallet, current_price:75000});
+        expect(section.hasAttribute('open')).toBe(expanded);
+    }
+});
+
 test('EUR statement separates the result from its components and optional rates', () => {
     expect(read('label')).toBe('Total loss');
     expect(read('total')).toBe('-€280.00');
