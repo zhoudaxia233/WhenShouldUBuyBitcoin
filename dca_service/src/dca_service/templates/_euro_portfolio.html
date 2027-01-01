@@ -1,23 +1,71 @@
-<details id="euroPortfolio">
-    <summary>Invested in EUR <strong data-eur-total>—</strong></summary>
+<details id="euroPortfolio" open>
+    <summary>
+        <span class="eur-title">Bitcoin · EUR</span>
+        <span class="eur-compact">Invested in EUR <strong data-eur-total>—</strong></span>
+    </summary>
+    <div data-breakdown hidden>
+        <div class="eur-columns">
+            <div class="eur-result">
+                <span data-eur="label"></span>
+                <strong data-eur="total"></strong>
+                <span data-eur="percent"></span>
+            </div>
+            <dl class="eur-statement">
+                <div><dt>Invested</dt><dd data-eur="invested"></dd></div>
+                <div class="eur-change"><dt>BTC price change</dt><dd data-eur="price"></dd></div>
+                <div class="eur-change"><dt>Exchange rate effect</dt><dd data-eur="fx"></dd></div>
+                <div class="eur-value"><dt>Current value</dt><dd data-eur="value"></dd></div>
+            </dl>
+        </div>
+        <details class="eur-rates">
+            <summary>Cost &amp; exchange rates <span data-source></span></summary>
+            <dl>
+                <div><dt>Average cost per BTC</dt><dd data-eur="average"></dd></div>
+                <div><dt>Average exchange rate</dt><dd data-eur="weighted"></dd></div>
+                <div><dt>Latest exchange rate</dt><dd data-eur="current"></dd></div>
+            </dl>
+            <p>The BTC price change is converted from USD at the latest exchange rate. The exchange rate effect is the change in the euro value of the original dollar cost. Both are included in the total. Rounding can cause a €0.01 difference.</p>
+            <p>Estimates only. Available EUR to USDC conversions are matched oldest first. Unmatched buys use ECB rates on the buy date or the average within ±3 days, then ±7 days. Stablecoins count as USD. Unknown conversion fees are excluded.</p>
+        </details>
+    </div>
     <p data-status role="status">Loading exchange rates…</p>
-    <dl hidden>
-        {% for key, label in [('value','Current value'), ('average','Avg cost / BTC'), ('total','Total P&L in EUR'), ('price','BTC price P&L'), ('fx','FX P&L'), ('weighted','Avg EUR/USD'), ('current','Latest EUR/USD')] %}
-        <div><dt>{{ label }}</dt><dd data-eur="{{ key }}"></dd></div>
-        {% endfor %}
-    </dl>
-    <small hidden>Estimates only. Available EUR to USDC conversions are matched oldest first. Unmatched buys use ECB rates on the buy date or the average within ±3 days, then ±7 days. Stablecoins count as USD. Unknown conversion fees are excluded.</small>
 </details>
 <style>
-#euroPortfolio {padding:1rem 0;border-top:1px solid var(--dashboard-border);margin-top:1rem}
-#euroPortfolio summary {cursor:pointer;color:var(--dashboard-muted);font-size:.9rem}
-#euroPortfolio strong {color:var(--dashboard-text);margin-left:.5rem;font-variant-numeric:tabular-nums}
-#euroPortfolio[open] summary {margin-bottom:.6rem}
-#euroPortfolio dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:.9rem 0}
-#euroPortfolio dt,#euroPortfolio small,#euroPortfolio p {font-size:.78rem;font-weight:400;color:var(--dashboard-muted);margin:0}
-#euroPortfolio dd {font-weight:600;font-variant-numeric:tabular-nums;margin:0;overflow-wrap:anywhere}
-#euroPortfolio dd.gain {color:var(--dashboard-success)}
-#euroPortfolio dd.loss {color:var(--dashboard-danger)}
-@media(max-width:900px){ #euroPortfolio dl {grid-template-columns:repeat(2,minmax(0,1fr))}}
+#euroPortfolio {
+    margin:1rem 0; padding:1.25rem; border:1px solid var(--dashboard-border);
+    border-radius:1rem; color:var(--dashboard-text); font-variant-numeric:tabular-nums;
+    container-type:inline-size;
+}
+#euroPortfolio summary {cursor:pointer; font-weight:600; font-size:.95rem}
+#euroPortfolio[open] .eur-compact, #euroPortfolio:not([open]) .eur-title {display:none}
+#euroPortfolio .eur-columns {display:grid; grid-template-columns:1fr 1.15fr; align-items:center; gap:2rem; margin:1rem 0}
+#euroPortfolio [data-eur="label"], #euroPortfolio p {color:var(--dashboard-muted); font-size:.875rem; margin:0}
+#euroPortfolio [data-eur="total"] {display:block; font-size:clamp(1.7rem,5cqi,2.25rem); letter-spacing:-.03em; overflow-wrap:anywhere}
+#euroPortfolio [data-eur="percent"] {
+    display:inline-block; padding:.15rem .5rem; border-radius:.4rem; font-size:.95rem;
+    font-weight:600; background:color-mix(in srgb,currentColor 12%,transparent);
+}
+#euroPortfolio dl {margin:0}
+#euroPortfolio .eur-statement {border-left:1px solid var(--dashboard-border); padding-left:2rem}
+#euroPortfolio dl div {display:flex; flex-wrap:wrap; justify-content:space-between; gap:.25rem .75rem; padding:.5rem 0}
+#euroPortfolio dt {font-weight:400}
+#euroPortfolio dd {margin:0 0 0 auto; font-weight:600; overflow-wrap:anywhere}
+#euroPortfolio .eur-change {border-left:2px solid var(--dashboard-border); padding-left:1rem}
+#euroPortfolio .eur-value {margin-top:.5rem; border-top:1px solid var(--dashboard-border); font-size:1.15rem}
+#euroPortfolio .eur-value dt {font-weight:600}
+#euroPortfolio .gain {color:var(--dashboard-success)}
+#euroPortfolio .loss {color:var(--dashboard-danger)}
+#euroPortfolio .eur-rates {border-top:1px solid var(--dashboard-border); padding-top:1rem}
+#euroPortfolio .eur-rates summary {font-size:.875rem; font-weight:500}
+#euroPortfolio .eur-rates p, #euroPortfolio [data-status] {margin-top:.5rem}
+#euroPortfolio [data-source] {float:right; color:var(--dashboard-muted); font-weight:400}
+@container (max-width: 40rem) {
+    #euroPortfolio .eur-columns {grid-template-columns:100%; gap:1rem}
+    #euroPortfolio .eur-statement {border-left:0; border-top:1px solid var(--dashboard-border); padding:.5rem 0 0}
+    #euroPortfolio .eur-change {padding-left:.5rem}
+    #euroPortfolio dl {font-size:.875rem}
+    #euroPortfolio .eur-value {font-size:1rem}
+    #euroPortfolio [data-source] {float:none; display:block; margin-top:.4rem; font-size:.8rem}
+}
 </style>
 <script src="{{ asset_url('euro_portfolio.js') }}"></script>
