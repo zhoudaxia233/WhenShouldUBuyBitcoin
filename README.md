@@ -34,4 +34,6 @@ The public dashboard never places orders. The optional [SatsFlow service](DEPLOY
 
 Sign in and click **+** beside **Portfolio**. On a phone, choose **More → Set up watch-only**. Enter the total invested in EUR or USD and the BTC held, then select **Save**.
 
-Open **Watch-only** from the sidebar or **More** to see market value and unrealized profit or loss. USD estimates use BTC/USDC. Use **Edit** to update the totals or remove the holding. It stays out of your wallet balances, stats and orders.
+Open **Watch-only** from the sidebar or **More** to compare the BTC price with your average cost and see market value and unrealized profit or loss. The view starts in USD and remembers your USD or EUR selection in this browser. USD prices use BTC/USDC. When currencies differ, the latest available ECB rate converts your original investment, so the displayed average can change with exchange rates.
+
+Use **Edit** to update the totals or remove the holding. It stays out of your wallet balances, stats and orders.

@@ -4,7 +4,17 @@
     const status = field('Status');
     const url = '/api/watch-holding';
     let holding, timer, request;
-    let nextFxCheck = 0;
+    const preference = 'watch_display_currency';
+    let currency = localStorage.getItem(preference) === 'EUR' ? 'EUR' : 'USD';
+    const switches = field('Display').querySelectorAll('button');
+    for (const button of switches) {
+        button.onclick = () => {
+            if (button.value === currency) return;
+            currency = button.value;
+            localStorage.setItem(preference, currency);
+            refresh();
+        };
+    }
 
     function pause() {
         clearTimeout(timer);
@@ -25,26 +35,29 @@
 
     function display(data) {
         const money = (value, signed = false) => value == null ? '—' :
-            value.toLocaleString('en-US', {style:'currency', currency:data.currency, signDisplay:signed ? 'exceptZero' : 'auto'});
+            value.toLocaleString('en-US', {style:'currency', currency:data.display_currency, signDisplay:signed ? 'exceptZero' : 'auto'});
         form.hidden = true;
         field('Summary').hidden = field('Edit').hidden = false;
+        for (const button of switches) {
+            button.setAttribute('aria-pressed', String(button.value === data.display_currency));
+        }
         field('Pnl').textContent = money(data.pnl, true);
         field('Gain').style.color = data.pnl ? 'var(--dashboard-' + (data.pnl > 0 ? 'success' : 'danger') + ')' : '';
         field('Percent').hidden = data.percent == null;
         field('Percent').textContent = data.percent?.toLocaleString('en-US', {signDisplay:'exceptZero', maximumFractionDigits:2}) + '%';
         field('Value').textContent = money(data.value);
-        field('Cost').textContent = money(data.cost);
+        field('Cost').textContent = money(data.display_cost);
         field('Btc').textContent = data.btc.toLocaleString('en-US', {maximumFractionDigits:8}) + ' BTC';
-        field('Average').textContent = money(data.average);
-        const converted = data.currency === 'EUR' && data.average_usd != null;
-        field('AverageUsd').hidden = !converted;
-        field('Fx').hidden = data.currency !== 'EUR';
-        field('Fx').textContent = converted ? 'ECB · ' + data.fx_date : 'USD rate unavailable';
-        field('AverageUsd').textContent = converted
-            ? '≈ ' + data.average_usd.toLocaleString('en-US', {style:'currency', currency:'USD'}) : '';
+        const converted = data.currency !== data.display_currency;
+        field('Average').textContent = (data.fx_date ? '≈ ' : '') + money(data.average);
+        field('Fx').hidden = !converted;
+        const original = data.cost.toLocaleString('en-US', {style:'currency', currency:data.currency});
+        field('Fx').textContent = data.fx_date
+            ? original + ' converted at the ECB rate for ' + data.fx_date
+            : 'Exchange rate unavailable. Select ' + data.currency + ' to see your cost and P&L.';
         field('Price').textContent = money(data.price);
         field('Time').textContent = data.updated_at ?
-            (data.currency === 'EUR' ? 'BTC/EUR' : 'BTC/USDC ≈ USD') + ' · Updated ' + new Date(data.updated_at).toLocaleTimeString() :
+            (data.display_currency === 'EUR' ? 'BTC/EUR' : 'BTC/USDC ≈ USD') + ' · Updated ' + new Date(data.updated_at).toLocaleTimeString() :
             'Live price unavailable. Retrying…';
     }
 
@@ -55,24 +68,12 @@
         request = controller;
         status.textContent = holding ? '' : 'Loading…';
         try {
-            // Refresh FX on open and resume. Five-second BTC polls reuse only this view's estimate.
-            const includeFx = forceFx || Date.now() >= nextFxCheck;
-            const response = await fetch(includeFx ? url : url + '?include_fx=false',
-                {signal: controller.signal, cache:'no-store'});
+            const params = new URLSearchParams({display_currency: currency, refresh_fx: forceFx});
+            const response = await fetch(url + '?' + params, {signal: controller.signal, cache:'no-store'});
             if (response.redirected) return location.replace(response.url);
             if (!response.ok) throw Error();
             const data = await response.json();
             if (controller.signal.aborted) return;
-            if (data?.currency === 'EUR') {
-                if (includeFx) {
-                    nextFxCheck = Date.now() + (data.average_usd == null ? 1 : 15) * 60000;
-                } else if (holding?.currency === 'EUR' && holding.average === data.average) {
-                    data.average_usd = holding.average_usd;
-                    data.fx_date = holding.fx_date;
-                } else {
-                    nextFxCheck = 0;
-                }
-            }
             holding = data;
             status.textContent = '';
             if (!data) return edit();

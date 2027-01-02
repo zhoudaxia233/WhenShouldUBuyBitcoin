@@ -28,8 +28,12 @@
         #watchSummary dl { display:grid; grid-template-columns:auto 1fr; gap:.8rem; }
         #watchSummary dt { font-weight:400; color:var(--dashboard-muted); }
         #watchSummary dd { margin:0; text-align:right; font-weight:500; font-variant-numeric:tabular-nums; }
-        #watchAverageUsd { display:block; font-size:1.1rem; font-weight:600; }
-        #watchAverageUsd:not([hidden]) + #watchAverage { color:var(--dashboard-muted); font-size:.875rem; }
+        #watchDisplay { display:flex; background:var(--dashboard-subtle-bg); border-radius:2rem; padding:3px; }
+        #watchDisplay button { border:0; border-radius:2rem; background:transparent; color:var(--dashboard-muted);
+            padding:.35rem .8rem; font-size:.875rem; font-weight:500; }
+        #watchDisplay [aria-pressed="true"] { background:var(--dashboard-text); color:var(--dashboard-bg); }
+        #watchSummary .watch-prices { align-items:baseline; gap:.3rem .6rem; }
+        #watchSummary .watch-prices dd { font-size:1.125rem; font-weight:600; }
         /* Let the amount shrink, keeping space for three letters and the arrow. */
         #watchCurrency { flex: 0 0 7rem; width: 7rem; }
         #watchForm input, #watchForm select, #watchForm button { min-height:44px; }
@@ -44,19 +48,28 @@
     </header>
     <section class="watch-card">
         <div id="watchSummary" hidden>
-            <div class="small text-body-secondary">Unrealized P&amp;L</div>
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                <div class="small text-body-secondary">Unrealized P&amp;L</div>
+                <div id="watchDisplay" role="group" aria-label="Display currency">
+                    <button type="button" value="USD" aria-pressed="true">USD</button>
+                    <button type="button" value="EUR" aria-pressed="false">EUR</button>
+                </div>
+            </div>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1" id="watchGain">
                 <strong id="watchPnl"></strong><span id="watchPercent"></span>
             </div>
             <div>Market value <strong id="watchValue"></strong></div>
             <hr>
+            <dl class="watch-prices">
+                <dt>BTC price</dt><dd id="watchPrice"></dd>
+                <dt>Average cost</dt><dd id="watchAverage"></dd>
+            </dl>
+            <hr>
             <dl>
                 <dt>Invested</dt><dd id="watchCost"></dd>
                 <dt>Bitcoin held</dt><dd id="watchBtc"></dd>
-                <dt>Average cost<small id="watchFx" style="display:block" hidden></small></dt>
-                <dd><strong id="watchAverageUsd" hidden></strong><span id="watchAverage"></span></dd>
-                <dt>BTC price</dt><dd id="watchPrice"></dd>
             </dl>
+            <div class="small text-body-secondary" id="watchFx" hidden></div>
             <div class="small text-body-secondary" id="watchTime"></div>
         </div>
         <form id="watchForm" hidden>

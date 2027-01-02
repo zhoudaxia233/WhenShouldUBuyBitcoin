@@ -4,6 +4,7 @@ import pytest
 from fastapi import HTTPException
 from sqlmodel import select
 
+from dca_service.api import stats_api
 from dca_service.auth.dependencies import get_current_user
 from dca_service.models import DCATransaction, User
 from dca_service.services import fx_rates
@@ -13,7 +14,8 @@ POSITION = {"currency": "EUR", "cost": 5000, "btc": 0.1}
 
 
 @pytest.fixture(autouse=True)
-def fx():
+def fx(monkeypatch):
+    monkeypatch.setattr(stats_api, "_watch_fx_cache", None)
     with patch.object(fx_rates, "eur_usd_rate", return_value=fx_rates.FxRate(1.125, "2026-12-31")) as rate:
         yield rate
 
@@ -49,16 +51,13 @@ def test_watch_is_private_and_never_part_of_wallet(client, session, monkeypatch,
         assert result["pnl"] == 1500
         assert result["percent"] == 30
         assert result["average"] == 50000
-        assert result["average_usd"] == 56250
-        assert result["fx_date"] == "2026-12-31"
-        assert "average_usd" not in client.get(URL + "?include_fx=false").json()
-        fx.assert_called_once()
+
         assert client.put(URL, json=dict(POSITION, currency="USD", cost=8000)).is_success
         usd = client.get(URL).json()
         assert usd["pnl"] == -1500
-        assert "average_usd" not in usd and "fx_date" not in usd
+        assert usd["average"] == 80000 and "fx_date" not in usd
         ticker.assert_called_with("BTCUSDC")
-        fx.assert_called_once()
+        fx.assert_not_called()
     assert client.delete(URL).status_code == 204
     assert client.get(URL).json() is None
 
@@ -73,7 +72,7 @@ def test_watch_price_failure_keeps_inputs_without_live_pnl(client):
     assert client.put(URL, json=POSITION).is_success
     for quote in [HTTPException(503, "internal"), {"price": 1, "stale_fallback": True}]:
         with patch("dca_service.api.stats_api._fetch_binance_realtime_price", side_effect=[quote]):
-            assert client.get(URL).json() == dict(POSITION, average=50000, average_usd=56250, fx_date="2026-12-31")
+            assert client.get(URL).json() == dict(POSITION, average=50000, display_currency="EUR", display_cost=5000)
 
 
 def test_currency_selector_reserves_its_own_width(client):
@@ -98,21 +97,45 @@ def test_watch_euro_pnl_survives_missing_fx(client, fx):
     with patch("dca_service.api.stats_api._fetch_binance_realtime_price", return_value=quote):
         result = client.get(URL).json()
     assert result["average"] == 50000 and result["pnl"] == 1500
-    assert "average_usd" not in result and "fx_date" not in result
-    fx.assert_called_once()
+    fx.assert_not_called()
 
 
-def test_usd_reference_precedes_original_average(client):
+def test_display_switch_and_price_comparison(client):
     page = client.get("/watch-only").text
-    assert page.index('id="watchAverageUsd"') < page.index('id="watchAverage"')
+    assert 'id="watchDisplay"' in page
+    assert page.index('id="watchPrice"') < page.index('id="watchAverage"') < page.index('id="watchCost"')
 
 
-def test_reopening_uses_new_rate_without_editing_the_position(client, fx):
+def test_usd_view_uses_usd_ticker_and_refreshed_cost_without_editing(client, fx):
     fx.side_effect = [fx_rates.FxRate(1.1, "2026-12-30"), fx_rates.FxRate(1.2, "2026-12-31")]
     assert client.put(URL, json=POSITION).is_success
-    with patch("dca_service.api.stats_api._fetch_binance_realtime_price", side_effect=HTTPException(503)):
-        first, second = client.get(URL).json(), client.get(URL).json()
-    assert first["average_usd"] == 55000
-    assert second["average_usd"] == 60000
-    assert second["fx_date"] == "2026-12-31"
-    assert first["average"] == second["average"] == 50000
+    quote = {"price": 66000, "updated_at": "2027-01-01T00:00:00Z", "stale_fallback": False}
+    usd = URL + "?display_currency=USD&refresh_fx=true"
+    with patch("dca_service.api.stats_api._fetch_binance_realtime_price", return_value=quote) as ticker:
+        first = client.get(usd).json()
+        ticker.assert_called_once_with("BTCUSDC")
+        assert first["average"] == 55000 and first["price"] == 66000
+        assert first["value"] == 6600 and first["pnl"] == 1100 and first["percent"] == 20
+        assert first["currency"] == "EUR" and first["cost"] == 5000
+        assert first["display_currency"] == "USD" and first["display_cost"] == 5500
+        assert client.get(URL + "?display_currency=USD").json() == first
+        fx.assert_called_once()
+        second = client.get(usd).json()
+        assert second["average"] == 60000 and second["fx_date"] == "2026-12-31"
+        assert client.get(URL + "?display_currency=EUR").json()["average"] == 50000
+        ticker.assert_called_with("BTCEUR")
+
+
+def test_euro_view_of_usd_position_and_fx_outage(client, fx):
+    assert client.put(URL, json=dict(POSITION, currency="USD", cost=5625)).is_success
+    quote = {"price": 65000, "updated_at": "2027-01-01T00:00:00Z", "stale_fallback": False}
+    eur = URL + "?display_currency=EUR&refresh_fx=true"
+    with patch("dca_service.api.stats_api._fetch_binance_realtime_price", return_value=quote):
+        result = client.get(eur).json()
+        assert result["average"] == 50000 and result["pnl"] == 1500
+        fx.side_effect = fx_rates.FxUnavailable("internal")
+        unavailable = client.get(eur).json()
+        assert unavailable["price"] == 65000 and unavailable["value"] == 6500
+        assert "average" not in unavailable and "pnl" not in unavailable
+        assert unavailable["cost"] == 5625 and unavailable["currency"] == "USD"
+        assert client.get(URL + "?display_currency=GBP").status_code == 422
