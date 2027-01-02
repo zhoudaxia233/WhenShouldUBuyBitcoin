@@ -51,9 +51,8 @@
         const converted = data.currency !== data.display_currency;
         field('Average').textContent = (data.fx_date ? '≈ ' : '') + money(data.average);
         field('Fx').hidden = !converted;
-        const original = data.cost.toLocaleString('en-US', {style:'currency', currency:data.currency});
         field('Fx').textContent = data.fx_date
-            ? original + ' converted at the ECB rate for ' + data.fx_date
+            ? 'ECB · ' + data.fx_date
             : 'Exchange rate unavailable. Select ' + data.currency + ' to see your cost and P&L.';
         field('Price').textContent = money(data.price);
         field('Time').textContent = data.updated_at ?

@@ -139,3 +139,9 @@ def test_euro_view_of_usd_position_and_fx_outage(client, fx):
         assert "average" not in unavailable and "pnl" not in unavailable
         assert unavailable["cost"] == 5625 and unavailable["currency"] == "USD"
         assert client.get(URL + "?display_currency=GBP").status_code == 422
+
+
+def test_watch_fx_caption_only_shows_source_and_date(client):
+    script = client.get("/static/watch_only.js").text
+    assert "? 'ECB · ' + data.fx_date" in script
+    assert 'converted at the ECB rate' not in script
