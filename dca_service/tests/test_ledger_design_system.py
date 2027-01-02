@@ -91,3 +91,10 @@ def test_home_loads_the_ladder_and_renders_it_on_every_preview():
     assert "window.renderBudgetSpent(decision);" in update
     assert 'id="strategyLadder"' in html
     assert 'id="goalRingFill"' in html
+
+
+def test_tooltip_titles_do_not_turn_actions_into_help_cursors():
+    # Links and buttons use titles too, including the Portfolio setup link.
+    html = (TEMPLATES / "index.html").read_text(encoding="utf-8")
+    assert not re.search(r"(?m)^\s*\[title\]\s*\{\s*cursor:\s*help", html)
+    assert 'href="/watch-only" title="Set up watch-only portfolio"' in HEADER
