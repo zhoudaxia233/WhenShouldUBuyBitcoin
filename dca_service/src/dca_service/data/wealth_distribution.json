@@ -2,81 +2,81 @@
   {
     "tier": "(0 - 0.00001)",
     "balance": "(0 - 0.00001)",
-    "addresses": "7899369",
+    "addresses": "7899414",
     "coins": "46.80 BTC",
-    "usd": "$2,196,263",
+    "usd": "$2,221,848",
     "percent_coins": "0% (100%)",
     "percentile": "Top 100%"
   },
   {
     "tier": "[0.00001 - 0.0001)",
     "balance": "[0.00001 - 0.0001)",
-    "addresses": "12795114",
+    "addresses": "12795063",
     "coins": "534.18 BTC",
-    "usd": "$25,066,705",
+    "usd": "$25,358,595",
     "percent_coins": "0% (100%)",
-    "percentile": "Top 86.78%"
+    "percentile": "Top 86.77%"
   },
   {
     "tier": "[0.0001 - 0.001)",
     "balance": "[0.0001 - 0.001)",
-    "addresses": "14057264",
-    "coins": "5,284 BTC",
-    "usd": "$247,934,157",
+    "addresses": "14055465",
+    "coins": "5,283 BTC",
+    "usd": "$250,794,823",
     "percent_coins": "0.03% (100%)",
     "percentile": "Top 65.35%"
   },
   {
     "tier": "[0.001 - 0.01)",
     "balance": "[0.001 - 0.01)",
-    "addresses": "12138224",
-    "coins": "44,698 BTC",
-    "usd": "$2,097,484,912",
+    "addresses": "12137216",
+    "coins": "44,696 BTC",
+    "usd": "$2,121,801,899",
     "percent_coins": "0.22% (99.97%)",
     "percentile": "Top 41.82%"
   },
   {
     "tier": "[0.01 - 0.1)",
     "balance": "[0.01 - 0.1)",
-    "addresses": "8333947",
-    "coins": "280,414 BTC",
-    "usd": "$13,158,525,315",
+    "addresses": "8334087",
+    "coins": "280,418 BTC",
+    "usd": "$13,312,013,566",
     "percent_coins": "1.39% (99.75%)",
     "percentile": "Top 21.5%"
   },
   {
     "tier": "[0.1 - 1)",
     "balance": "[0.1 - 1)",
-    "addresses": "3526302",
-    "coins": "1,076,254 BTC",
-    "usd": "$50,503,644,750",
+    "addresses": "3526336",
+    "coins": "1,076,268 BTC",
+    "usd": "$51,092,601,230",
     "percent_coins": "5.35% (98.36%)",
-    "percentile": "Top 7.54%"
+    "percentile": "Top 7.55%"
   },
   {
     "tier": "[1 - 10)",
     "balance": "[1 - 10)",
-    "addresses": "829405",
-    "coins": "2,057,314 BTC",
-    "usd": "$96,540,226,694",
+    "addresses": "829382",
+    "coins": "2,057,246 BTC",
+    "usd": "$97,661,603,079",
     "percent_coins": "10.22% (93.01%)",
     "percentile": "Top 1.64%"
   },
   {
     "tier": "[10 - 100)",
     "balance": "[10 - 100)",
-    "addresses": "130559",
-    "coins": "4,210,040 BTC",
-    "usd": "$197,557,723,843",
+    "addresses": "130557",
+    "coins": "4,210,111 BTC",
+    "usd": "$199,862,494,185",
     "percent_coins": "20.91% (82.79%)",
     "percentile": "Top 0.25%"
   },
   {
     "tier": "[100 - 1,000)",
     "balance": "[100 - 1,000)",
-    "addresses": "18398",
-    "coins": "5,107,381 BTC",
-    "usd": "$239,665,759,202",
+    "addresses": "18399",
+    "coins": "5,107,982 BTC",
+    "usd": "$242,486,226,057",
     "percent_coins": "25.37% (61.88%)",
     "percentile": "Top 0.03%"
   },
@@ -84,18 +84,18 @@
     "tier": "[1,000 - 10,000)",
     "balance": "[1,000 - 10,000)",
     "addresses": "1920",
-    "coins": "4,271,896 BTC",
-    "usd": "$200,460,308,767",
-    "percent_coins": "21.22% (36.51%)",
+    "coins": "4,271,573 BTC",
+    "usd": "$202,780,226,526",
+    "percent_coins": "21.22% (36.5%)",
     "percentile": "Top 0%"
   },
   {
     "tier": "[10,000 - 100,000)",
     "balance": "[10,000 - 100,000)",
     "addresses": "85",
-    "coins": "2,679,252 BTC",
-    "usd": "$125,724,912,399",
-    "percent_coins": "13.31% (15.29%)",
+    "coins": "2,678,991 BTC",
+    "usd": "$127,177,099,149",
+    "percent_coins": "13.31% (15.28%)",
     "percentile": "Top 0%"
   },
   {
@@ -103,7 +103,7 @@
     "balance": "[100,000 - 1,000,000)",
     "addresses": "3",
     "coins": "397,860 BTC",
-    "usd": "$18,669,733,004",
+    "usd": "$18,887,221,583",
     "percent_coins": "1.98% (1.98%)",
     "percentile": "Top 0%"
   }
