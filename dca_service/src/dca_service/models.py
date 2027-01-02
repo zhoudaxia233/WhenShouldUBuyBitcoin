@@ -247,3 +247,13 @@ class ReadToken(SQLModel, table=True):
     user_id: int = Field(foreign_key="users.id", index=True)
     token_hash: str
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class WatchHolding(SQLModel, table=True):
+    """Private reference position, deliberately separate from wallet balances and trades."""
+    __tablename__ = "watch_holdings"
+
+    user_id: int = Field(primary_key=True, foreign_key="users.id")
+    currency: str
+    cents: int
+    sats: int

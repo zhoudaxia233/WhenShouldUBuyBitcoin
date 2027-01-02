@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Query, HTTPException, BackgroundTasks, Response
 from sqlmodel import Session, select, col
-from typing import List, Dict, Any, Tuple, Optional
+from decimal import Decimal
+from typing import Literal, List, Dict, Any, Tuple, Optional
 from datetime import datetime, timezone, timedelta, date
 import base64
 import pandas as pd
@@ -21,6 +22,7 @@ from dca_service.config import settings
 from dca_service.database import get_session, engine
 from dca_service.models import (
     DCATransaction,
+    WatchHolding,
     User,
     DCAStrategy,
     BinanceCredentials,
@@ -3178,6 +3180,52 @@ def _build_add_position_guidance(
             "no_hindsight": "Guidance is based on current and prior data only. No future information is used.",
         },
     }
+
+
+class WatchInput(BaseModel):
+    currency: Literal["EUR", "USD"]
+    cost: Decimal = Field(gt=0, decimal_places=2, max_digits=16)
+    btc: Decimal = Field(gt=0, le=21000000, decimal_places=8)
+
+
+@router.put("/watch-holding", status_code=204)
+def save_watch(data: WatchInput, session: Session = Depends(get_session), user: User = Depends(get_current_user)):
+    session.merge(WatchHolding(
+        user_id=user.id, currency=data.currency,
+        cents=int(data.cost * 100), sats=int(data.btc * 100_000_000),
+    ))
+    session.commit()
+
+
+@router.delete("/watch-holding", status_code=204)
+def clear_watch(session: Session = Depends(get_session), user: User = Depends(get_current_user)):
+    holding = session.get(WatchHolding, user.id)
+    if holding:
+        session.delete(holding)
+        session.commit()
+
+
+@router.get("/watch-holding")
+def read_watch(response: Response, session: Session = Depends(get_session), user: User = Depends(get_current_user)):
+    response.headers["Cache-Control"] = "private, no-store"
+    holding = session.get(WatchHolding, user.id)
+    if not holding:
+        return None
+
+    cost = Decimal(holding.cents) / 100
+    btc = Decimal(holding.sats) / 100_000_000
+    result = dict(currency=holding.currency, cost=cost, btc=btc, average=cost / btc)
+    # Match the dashboard's USD proxy. EUR uses a direct quote, independent of funding settings.
+    try:
+        quote = _fetch_binance_realtime_price("BTCEUR" if holding.currency == "EUR" else "BTCUSDC")
+    except HTTPException:
+        return result
+    if quote["stale_fallback"] or not math.isfinite(quote["price"]):
+        return result
+    price = Decimal(str(quote["price"]))
+    value = btc * price
+    pnl = value - cost
+    return dict(result, price=price, value=value, pnl=pnl, percent=pnl * 100 / cost, updated_at=quote["updated_at"])
 
 
 @router.get("/stats/realtime-price")

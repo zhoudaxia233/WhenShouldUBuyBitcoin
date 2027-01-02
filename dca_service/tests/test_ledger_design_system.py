@@ -61,10 +61,11 @@ def test_templates_do_not_redefine_tokens_or_hardcode_the_old_yellow_and_orange(
 
 def test_desktop_navigation_is_a_grouped_sidebar():
     assert 'class="dashboard-header app-sidebar"' in HEADER
-    groups = re.findall(r'<p class="sidebar-group">([^<]+)</p>', HEADER)
+    # The Portfolio heading also contains the setup action until a holding exists.
+    groups = re.findall(r'<p class="sidebar-group">([^<\n]+)', HEADER)
     assert groups == ["Portfolio", "Automation", "Elsewhere"]
     links = re.findall(r'<a href="([^"]+)" class="sidebar-link', HEADER)
-    assert links == ["/", "/stats", "/strategy", "/settings/binance", "/settings/api-token", "/analysis/", "/admin/data-sources"]
+    assert links == ["/", "/stats", "/watch-only", "/strategy", "/settings/binance", "/settings/api-token", "/analysis/", "/admin/data-sources"]
     for page in ("dashboard", "stats", "strategy", "binance", "api_token", "admin"):
         assert f"{{% if active_page == '{page}' %}} active{{% endif %}}" in HEADER, page
     assert "{% if user and user.is_admin %}" in HEADER

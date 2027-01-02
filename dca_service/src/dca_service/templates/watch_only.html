@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watch-only</title>
+    <script>
+        (function () {
+            const savedTheme = localStorage.getItem('dca_theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-bs-theme', initialTheme);
+        })();
+    </script>
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" integrity="sha384-QuGBSgV5Im3DzL2z+8Ko9/hqNy/N0O7zwvXAtfd1MvPKWa/UbeLV65cfm4BV5Wgq" crossorigin="anonymous">
+    <link rel="stylesheet" href="{{ asset_url('app.css') }}">
+    <style>
+        #watchHolding { max-width:32rem; margin:clamp(1rem, 8vh, 6rem) auto; padding:0 1rem; }
+        .watch-card { background:var(--dashboard-card-bg); border:1px solid var(--dashboard-border);
+            border-radius:var(--radius-lg); padding:clamp(1rem,5vw,1.75rem); overflow-wrap:anywhere; }
+        #watchPnl { font-size:clamp(1.8rem,8vw,2.4rem); letter-spacing:-.04em; font-weight:600; }
+        #watchPercent { background:color-mix(in srgb, currentColor 10%, transparent); border-radius:2rem; padding:.25rem .6rem; font-weight:600; }
+        #watchSummary dl { display:grid; grid-template-columns:auto 1fr; gap:.8rem; }
+        #watchSummary dt { font-weight:400; color:var(--dashboard-muted); }
+        #watchSummary dd { margin:0; text-align:right; font-weight:500; font-variant-numeric:tabular-nums; }
+        /* Let the amount shrink, keeping space for three letters and the arrow. */
+        #watchCurrency { flex: 0 0 7rem; width: 7rem; }
+        #watchForm input, #watchForm select, #watchForm button { min-height:44px; }
+    </style>
+</head>
+<body class="satsflow-page login-body">
+<main id="watchHolding">
+    <header class="d-flex align-items-center gap-2 mb-3">
+        <a href="/" class="btn px-1" aria-label="Back to Overview"><i class="bi bi-chevron-left"></i></a>
+        <h1 class="h5 mb-0" id="watchTitle">Watch-only</h1>
+        <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" id="watchEdit" hidden>Edit</button>
+    </header>
+    <section class="watch-card">
+        <div id="watchSummary" hidden>
+            <div class="small text-body-secondary">Unrealized P&amp;L</div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1" id="watchGain">
+                <strong id="watchPnl"></strong><span id="watchPercent"></span>
+            </div>
+            <div>Market value <strong id="watchValue"></strong></div>
+            <hr>
+            <dl>
+                <dt>Invested</dt><dd id="watchCost"></dd>
+                <dt>Bitcoin held</dt><dd id="watchBtc"></dd>
+                <dt>Average cost</dt><dd id="watchAverage"></dd>
+                <dt>BTC price</dt><dd id="watchPrice"></dd>
+            </dl>
+            <div class="small text-body-secondary" id="watchTime"></div>
+        </div>
+        <form id="watchForm" hidden>
+            <h2 class="h5" id="watchHeading">Set up watch-only</h2>
+            <p class="small">This portfolio stays separate from your balances, stats and orders.</p>
+            <label for="watchInvested" class="form-label">Total invested</label>
+            <div class="input-group mb-3">
+                <input id="watchInvested" class="form-control" type="text" inputmode="decimal" autocomplete="off" min="0.01" required>
+                <select id="watchCurrency" class="form-select" aria-label="Cost currency">
+                    <option>EUR</option><option>USD</option>
+                </select>
+            </div>
+            <label for="watchAmount" class="form-label">Bitcoin held (BTC)</label>
+            <input id="watchAmount" class="form-control mb-3" type="text" inputmode="decimal" autocomplete="off" min="0.00000001" max="21000000" required>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-dashboard-accent">Save</button>
+                <button type="button" class="btn btn-outline-secondary" id="watchCancel">Cancel</button>
+                <button type="button" class="btn btn-link text-danger ms-auto" id="watchRemove">Remove</button>
+            </div>
+        </form>
+        <div id="watchStatus" class="small" role="status"></div>
+    </section>
+</main>
+<script src="{{ asset_url('decimal_input.js') }}"></script>
+<script src="{{ asset_url('watch_only.js') }}"></script>
+</body>
+</html>
