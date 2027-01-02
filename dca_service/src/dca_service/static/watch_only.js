@@ -46,17 +46,18 @@
         field('Percent').hidden = data.percent == null;
         field('Percent').textContent = data.percent?.toLocaleString('en-US', {signDisplay:'exceptZero', maximumFractionDigits:2}) + '%';
         field('Value').textContent = money(data.value);
-        field('Cost').textContent = money(data.display_cost);
         field('Btc').textContent = data.btc.toLocaleString('en-US', {maximumFractionDigits:8}) + ' BTC';
         const converted = data.currency !== data.display_currency;
+        field('Original').textContent = data.cost.toLocaleString('en-US', {style:'currency', currency:data.currency});
+        field('Equivalent').textContent = converted && data.display_cost != null ? '(≈ ' + money(data.display_cost) + ')' : '';
         field('Average').textContent = (data.fx_date ? '≈ ' : '') + money(data.average);
         field('Fx').hidden = !converted;
         field('Fx').textContent = data.fx_date
             ? 'ECB · ' + data.fx_date
-            : 'Exchange rate unavailable. Select ' + data.currency + ' to see your cost and P&L.';
+            : 'Exchange rate unavailable. Select ' + data.currency + ' to see your average cost and P&L.';
         field('Price').textContent = money(data.price);
         field('Time').textContent = data.updated_at ?
-            (data.display_currency === 'EUR' ? 'BTC/EUR' : 'BTC/USDC ≈ USD') + ' · Updated ' + new Date(data.updated_at).toLocaleTimeString() :
+            'Updated ' + new Date(data.updated_at).toLocaleTimeString() :
             'Live price unavailable. Retrying…';
     }
 
