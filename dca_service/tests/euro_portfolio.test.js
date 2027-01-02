@@ -58,3 +58,16 @@ test('missing history hides all stale amounts and recovers', () => {
     window.renderEuroPortfolio(wallet);
     expect(document.querySelector('[data-breakdown]').hidden).toBe(false);
 });
+
+test('all EUR figures use the light Bitcoin held typography', () => {
+    // Happy DOM misreads selector lists split across lines.
+    const css = readFileSync('dca_service/src/dca_service/static/app.css', 'utf8');
+    document.body.insertAdjacentHTML('beforeend',
+        '<style>' + css.replace(/,\s+/g, ', ') + '</style><span class="reserve-readout-btc">0.04</span>');
+    const btc = getComputedStyle(document.querySelector('.reserve-readout-btc'));
+    expect(btc.fontWeight).toBe('300');
+    for (const figure of document.querySelectorAll('#euroPortfolio [data-eur-total], [data-eur]:not([data-eur="label"]), [data-source]')) {
+        const style = getComputedStyle(figure);
+        expect(style.fontWeight, figure.textContent).toBe(btc.fontWeight);
+    }
+});
