@@ -5,9 +5,16 @@
         <span class="brand-title">{{ project_name }}</span>
     </a>
     <nav class="sidebar-nav" aria-label="Primary navigation">
-        <p class="sidebar-group">Portfolio</p>
+        <p class="sidebar-group">Portfolio
+            {% if not has_watch %}
+            <a class="float-end" href="/watch-only" title="Set up watch-only portfolio" aria-label="Set up watch-only portfolio"><i class="bi bi-plus-lg fs-6" aria-hidden="true"></i></a>
+            {% endif %}
+        </p>
         <a href="/" class="sidebar-link{% if active_page == 'dashboard' %} active{% endif %}"{% if active_page == 'dashboard' %} aria-current="page"{% endif %}><i class="bi bi-house" aria-hidden="true"></i><span>Overview</span></a>
         <a href="/stats" class="sidebar-link{% if active_page == 'stats' %} active{% endif %}"{% if active_page == 'stats' %} aria-current="page"{% endif %}><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Insights</span></a>
+        {% if has_watch %}
+        <a href="/watch-only" class="sidebar-link"><i class="bi bi-eye" aria-hidden="true"></i><span>Watch-only</span></a>
+        {% endif %}
         <p class="sidebar-group">Automation</p>
         <a href="/strategy" class="sidebar-link{% if active_page == 'strategy' %} active{% endif %}"{% if active_page == 'strategy' %} aria-current="page"{% endif %}><i class="bi bi-sliders" aria-hidden="true"></i><span>Strategy</span></a>
         <a href="/settings/binance" class="sidebar-link{% if active_page == 'binance' %} active{% endif %}"{% if active_page == 'binance' %} aria-current="page"{% endif %}><i class="bi bi-currency-bitcoin" aria-hidden="true"></i><span>Binance</span></a>
@@ -76,6 +83,7 @@
             <span>More</span>
         </button>
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="mobileMoreDropdown">
+            <li><a class="dropdown-item" href="/watch-only"><i class="bi bi-eye" aria-hidden="true"></i> {{ 'Watch-only' if has_watch else 'Set up watch-only' }}</a></li>
             <li><a class="dropdown-item" href="/settings/binance"><i class="bi bi-currency-bitcoin"></i> Binance</a></li>
             <li><a class="dropdown-item" href="/settings/api-token"><i class="bi bi-key"></i> API token</a></li>
             <li><a class="dropdown-item" href="/analysis/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> WSUB₿ public site</a></li>

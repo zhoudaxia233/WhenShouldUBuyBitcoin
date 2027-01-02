@@ -26,7 +26,8 @@ from dca_service.scheduler import scheduler
 from sqlmodel import Session, select
 from dca_service.models import DCAStrategy
 from dca_service.database import engine
-from dca_service.models import User
+from sqlalchemy.orm import object_session
+from dca_service.models import User, WatchHolding
 from dca_service.auth.dependencies import get_current_user, get_current_admin_user
 
 from dca_service.core.logging import logger
@@ -73,6 +74,9 @@ def build_template_context(**extra):
         "app_commit_sha": settings.APP_COMMIT_SHA,
         "local_timezone": settings.LOCAL_TIMEZONE,
     }
+    user = extra.get("user")
+    if isinstance(user, User) and (db := object_session(user)) is not None:
+        context["has_watch"] = db.scalar(select(WatchHolding.user_id).where(WatchHolding.user_id == user.id)) is not None
     context.update(extra)
     return context
 
@@ -248,6 +252,12 @@ def read_api_token_page(request: Request, user: User = Depends(get_current_user)
         name="api_token.html",
         context=build_template_context(user=user),
     )
+
+@app.get("/watch-only")
+def watch_only(request: Request, user: User = Depends(get_current_user)):
+    return templates.TemplateResponse(request=request, name="watch_only.html", context={},
+                                      headers={"Cache-Control": "private, no-store"})
+
 
 @app.get("/stats")
 def read_stats_page(request: Request, user: User = Depends(get_current_user)):
