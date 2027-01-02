@@ -439,7 +439,7 @@ def test_admin_mobile_diagnostics_reduce_log_and_grid_height():
     assert "max-height: 240px;" in mobile_css
     assert ".diagnostics-grid dt," in mobile_css
     assert "padding-top: 0.35rem;" in mobile_css
-    assert "#copyDiagnosticsBtn," in mobile_css
+    assert "#refreshBitinfochartsBtn {" in mobile_css
     assert "flex: 1 1 120px;" in mobile_css
 
 

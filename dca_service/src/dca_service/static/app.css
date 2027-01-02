@@ -295,6 +295,7 @@ body.login-body {
 }
 
 .sidebar-nav {
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     gap: 2px;

@@ -108,7 +108,7 @@ def _build_runtime_diagnostics() -> dict:
 _CATCH_UP_END_HOUR_UTC = 13
 
 
-def _build_price_data_diagnostics() -> dict:
+def build_price_data_diagnostics() -> dict:
     """Report whether docs/data/btc_metrics.csv reaches yesterday (UTC)."""
     now = datetime.now(timezone.utc)
     expected = now.date() - timedelta(days=1)
@@ -177,7 +177,7 @@ def get_bitinfocharts_diagnostics(
 ):
     diagnostics = get_distribution_diagnostics()
     runtime = _build_runtime_diagnostics()
-    price_data = _build_price_data_diagnostics()
+    price_data = build_price_data_diagnostics()
     return {
         "name": "BitInfoCharts Bitcoin wealth distribution",
         "diagnostics": diagnostics,

@@ -219,7 +219,10 @@ def read_root(request: Request, user: User = Depends(get_current_user)):
     return templates.TemplateResponse(
         request=request,
         name="index.html",
-        context=build_template_context(user=user),
+        context=build_template_context(
+            user=user,
+            price_data=admin_api.build_price_data_diagnostics() if user.is_admin else None,
+        ),
     )
 
 @app.get("/strategy")
