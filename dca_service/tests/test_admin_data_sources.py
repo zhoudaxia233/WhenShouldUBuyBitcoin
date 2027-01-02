@@ -106,7 +106,7 @@ def test_non_admin_dashboard_hides_data_sources_entry(non_admin_client: TestClie
     assert 'href="/admin/data-sources"' not in response.text
 
 
-def test_admin_entry_lives_in_the_automation_group_of_the_sidebar(client: TestClient):
+def test_admin_entry_follows_public_site_on_desktop_and_mobile(client: TestClient):
     response = client.get("/")
 
     assert response.status_code == 200
@@ -114,8 +114,42 @@ def test_admin_entry_lives_in_the_automation_group_of_the_sidebar(client: TestCl
         response.text.index('<nav class="sidebar-nav"') :
         response.text.index("</nav>", response.text.index('<nav class="sidebar-nav"'))
     ]
-    automation = sidebar[sidebar.index(">Automation<") : sidebar.index(">Elsewhere<")]
-    assert 'href="/admin/data-sources"' in automation
+    mobile = response.text.split('aria-labelledby="mobileMoreDropdown"')[1].split('</ul>')[0]
+    for nav in (sidebar, mobile):
+        assert nav.index('href="/analysis/"') < nav.index('href="/admin/data-sources"')
+
+
+@pytest.mark.parametrize("status", ["current", "pending", "behind", "missing"])
+def test_overview_warns_only_for_actionable_price_issues(client: TestClient, status):
+    with patch.object(admin_api, "build_price_data_diagnostics", return_value={
+        "status": status, "latest_date": "2026-11-06" if status != "missing" else None,
+    }), patch.object(admin_api, "_build_runtime_diagnostics") as runtime:
+        html = client.get("/").text
+    runtime.assert_not_called()
+    if status in ("current", "pending"):
+        assert 'id="priceDataWarning"' not in html
+    else:
+        warning = html.split('id="priceDataWarning"')[1].split("</div>")[0]
+        assert 'href="/admin/data-sources"' in warning
+        assert ("2026-11-06" if status == "behind" else "missing") in warning
+
+
+def test_overview_skips_admin_checks_for_regular_users(non_admin_client: TestClient):
+    with patch.object(admin_api, "build_price_data_diagnostics") as check:
+        html = non_admin_client.get("/").text
+    check.assert_not_called()
+    assert 'id="priceDataWarning"' not in html
+
+
+def test_diagnostics_keeps_actions_visible_and_details_closed(client: TestClient):
+    html = client.get("/admin/data-sources").text
+    visible, details = html.split('<details class="diagnostics-details">')
+    details = details.split("</details>")[0]
+    for control in ("regenerateStaticBtn", "refreshBitinfochartsBtn", "copyDiagnosticsBtn"):
+        assert f'id="{control}"' in visible
+    for field in ("priceDataDiagnostics", "debugSummary", "bitinfochartsDiagnostics",
+                  "runtimeDiagnostics", "serviceLogTail", "staticLogTail"):
+        assert f'id="{field}"' in details
 
 
 def test_admin_entry_is_available_on_authenticated_nav_pages(client: TestClient):

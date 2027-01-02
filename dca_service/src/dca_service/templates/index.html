@@ -1538,6 +1538,17 @@
         {% set active_page = 'dashboard' %}
         {% include "_shared_header.html" %}
 
+        {% if price_data and price_data.status in ('behind', 'missing') %}
+        <div id="priceDataWarning" class="alert alert-warning" role="status">
+            {% if price_data.status == 'behind' %}
+            Saved BTC prices are out of date. Latest date: {{ price_data.latest_date }} (UTC).
+            {% else %}
+            Saved BTC prices are missing.
+            {% endif %}
+            <a class="alert-link" href="/admin/data-sources">Open Diagnostics</a>
+        </div>
+        {% endif %}
+
         <div id="metricsWarning" class="alert alert-danger d-none">
             <strong>Warning:</strong> Metrics are stale or unavailable. DCA execution disabled.
         </div>

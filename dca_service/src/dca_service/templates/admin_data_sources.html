@@ -60,10 +60,6 @@
             margin-bottom: 0.25rem;
         }
         @media (max-width: 576px) {
-            .dashboard-panel-header .d-flex {
-                flex-wrap: wrap;
-            }
-            #copyDiagnosticsBtn,
             #refreshBitinfochartsBtn {
                 flex: 1 1 120px;
             }
@@ -96,26 +92,9 @@
         {% set active_page = 'admin' %}
         {% include "_shared_header.html" %}
 
-        <div class="page-title-block">
-            <h1>Admin diagnostics</h1>
-            <p class="text-muted mb-0">Production-oriented data source and log diagnostics.</p>
+        <div class="page-title-block d-lg-none">
+            <h1>Diagnostics</h1>
         </div>
-
-        <section class="card dashboard-panel mb-4">
-            <div class="card-header dashboard-panel-header d-flex flex-column flex-md-row justify-content-between gap-2">
-                <div>
-                    <h2 class="h5 mb-1">Quick read</h2>
-                    <div id="bitinfochartsStatus" class="small text-muted">Loading diagnostics...</div>
-                </div>
-                <div class="d-flex gap-2">
-                    <button id="copyDiagnosticsBtn" class="btn btn-outline-secondary btn-sm" type="button">Copy report</button>
-                    <button id="refreshBitinfochartsBtn" class="btn btn-primary btn-sm" type="button">Refresh now</button>
-                </div>
-            </div>
-            <div class="card-body">
-                <ul class="summary-list mb-0" id="debugSummary"></ul>
-            </div>
-        </section>
 
         <section class="card dashboard-panel mb-4">
             <div class="card-header dashboard-panel-header d-flex flex-column flex-md-row justify-content-between gap-2">
@@ -124,55 +103,76 @@
                     <p class="small mb-0" id="priceDataStatus">Loading...</p>
                 </div>
                 <div class="flex-shrink-0">
-                    <button id="regenerateStaticBtn" class="btn btn-outline-secondary btn-sm" type="button">Update charts and data</button>
+                    <button id="regenerateStaticBtn" class="btn btn-primary btn-sm" type="button">Update charts and data</button>
                 </div>
             </div>
             <div class="card-body">
-                <p class="small text-muted mb-3">Update charts and data fetches prices and on-chain data again and rebuilds every chart, the same as the daily 00:30 UTC run. It takes a few minutes; the static generation log below shows its progress.</p>
-                <p class="small mb-3" id="regenerateStaticStatus" aria-live="polite"></p>
-                <dl class="diagnostics-grid mb-0" id="priceDataDiagnostics"></dl>
+                <p class="small text-muted mb-0">Fetches prices and on-chain data and rebuilds all charts, the same as the daily 00:30 UTC run. Takes a few minutes.</p>
+                <p class="small mt-2 mb-0" id="regenerateStaticStatus" aria-live="polite"></p>
             </div>
         </section>
 
         <section class="card dashboard-panel mb-4">
-            <div class="card-header dashboard-panel-header">
-                <h2 class="h5 mb-1">BitInfoCharts scrape state</h2>
-                <p class="text-muted small mb-0">These fields explain whether data is live, cached, stale, static, or unavailable.</p>
-            </div>
-            <div class="card-body">
-                <dl class="diagnostics-grid mb-0" id="bitinfochartsDiagnostics"></dl>
-            </div>
-        </section>
-
-        <section class="card dashboard-panel mb-4">
-            <div class="card-header dashboard-panel-header">
-                <h2 class="h5 mb-1">Runtime</h2>
-                <p class="text-muted small mb-0">App version, commit, server time, and log file status.</p>
-            </div>
-            <div class="card-body">
-                <dl class="diagnostics-grid mb-0" id="runtimeDiagnostics"></dl>
+            <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                    <h2 class="h5 mb-1">BitInfoCharts wealth distribution</h2>
+                    <div id="bitinfochartsStatus" class="small text-muted">Loading diagnostics...</div>
+                </div>
+                <button id="refreshBitinfochartsBtn" class="btn btn-outline-secondary btn-sm" type="button">Refresh now</button>
             </div>
         </section>
 
-        <section class="card dashboard-panel mb-4">
-            <div class="card-header dashboard-panel-header">
-                <h2 class="h5 mb-1">Service log tail</h2>
-                <p class="text-muted small mb-0" id="serviceLogMeta">Loading service log...</p>
-            </div>
-            <div class="card-body">
-                <pre class="log-tail bg-body-tertiary border rounded p-3 mb-0" id="serviceLogTail">Loading...</pre>
-            </div>
-        </section>
+        <button id="copyDiagnosticsBtn" class="btn btn-outline-secondary btn-sm float-end ms-2" type="button">Copy report</button>
+        <details class="diagnostics-details">
+            <summary class="py-2 mb-3">Technical details and logs</summary>
+            <section class="card dashboard-panel mb-4">
+                <div class="card-body">
+                    <h2 class="h5">Data sources</h2>
+                    <ul class="summary-list" id="debugSummary"></ul>
+                    <dl class="diagnostics-grid mb-0" id="priceDataDiagnostics"></dl>
+                </div>
+            </section>
 
-        <section class="card dashboard-panel mb-5">
-            <div class="card-header dashboard-panel-header">
-                <h2 class="h5 mb-1">Static generation log tail</h2>
-                <p class="text-muted small mb-0" id="staticLogMeta">Loading static generation log...</p>
-            </div>
-            <div class="card-body">
-                <pre class="log-tail bg-body-tertiary border rounded p-3 mb-0" id="staticLogTail">Loading...</pre>
-            </div>
-        </section>
+            <section class="card dashboard-panel mb-4">
+                <div class="card-header dashboard-panel-header">
+                    <h2 class="h5 mb-1">BitInfoCharts scrape state</h2>
+                    <p class="text-muted small mb-0">These fields explain whether data is live, cached, stale, static, or unavailable.</p>
+                </div>
+                <div class="card-body">
+                    <dl class="diagnostics-grid mb-0" id="bitinfochartsDiagnostics"></dl>
+                </div>
+            </section>
+
+            <section class="card dashboard-panel mb-4">
+                <div class="card-header dashboard-panel-header">
+                    <h2 class="h5 mb-1">Runtime</h2>
+                    <p class="text-muted small mb-0">App version, commit, server time, and log file status.</p>
+                </div>
+                <div class="card-body">
+                    <dl class="diagnostics-grid mb-0" id="runtimeDiagnostics"></dl>
+                </div>
+            </section>
+
+            <section class="card dashboard-panel mb-4">
+                <div class="card-header dashboard-panel-header">
+                    <h2 class="h5 mb-1">Service log tail</h2>
+                    <p class="text-muted small mb-0" id="serviceLogMeta">Loading service log...</p>
+                </div>
+                <div class="card-body">
+                    <pre class="log-tail bg-body-tertiary border rounded p-3 mb-0" id="serviceLogTail">Loading...</pre>
+                </div>
+            </section>
+
+            <section class="card dashboard-panel mb-5">
+                <div class="card-header dashboard-panel-header">
+                    <h2 class="h5 mb-1">Static generation log tail</h2>
+                    <p class="text-muted small mb-0" id="staticLogMeta">Loading static generation log...</p>
+                </div>
+                <div class="card-body">
+                    <pre class="log-tail bg-body-tertiary border rounded p-3 mb-0" id="staticLogTail">Loading...</pre>
+                </div>
+            </section>
+        </details>
     </div>
 
     <div class="version-badge">
@@ -207,7 +207,7 @@
         const PRICE_DATA_STATUS = {
             current: { text: 'Up to date: the saved prices reach yesterday (UTC).', className: 'text-success' },
             pending: { text: 'One day behind. Yahoo usually publishes yesterday\'s candle in the morning UTC; the scheduler checks hourly until 12:30 UTC.', className: 'text-warning-emphasis' },
-            behind: { text: 'Behind: the saved prices do not reach yesterday (UTC). Check the static generation log below.', className: 'text-danger' },
+            behind: { text: 'Saved prices do not reach yesterday (UTC). See Technical details for the generation log.', className: 'text-danger' },
             missing: { text: 'No saved price data found.', className: 'text-danger' }
         };
         const runtimeFields = [
@@ -353,7 +353,7 @@
             renderKeyValues('runtimeDiagnostics', data.runtime || {}, runtimeFields);
             renderLogSnapshot('serviceLogMeta', 'serviceLogTail', data.runtime?.service_log || {});
             renderLogSnapshot('staticLogMeta', 'staticLogTail', data.runtime?.static_generation_log || {});
-            status.textContent = `Current status: ${formatValue(data.diagnostics?.last_status)} | last attempt ${formatValue(data.diagnostics?.last_attempt_at)}`;
+            status.textContent = `Status: ${formatValue(data.diagnostics?.last_status)}`;
         }
 
         async function refreshNow() {
@@ -383,7 +383,7 @@
             const original = btn.textContent;
             const show = (text, tone) => {
                 status.textContent = text;
-                status.className = `small mb-3 ${tone}`;
+                status.className = `small mt-2 mb-0 ${tone}`;
             };
             btn.disabled = true;
             btn.textContent = 'Updating...';

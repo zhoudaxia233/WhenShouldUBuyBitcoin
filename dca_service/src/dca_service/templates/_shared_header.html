@@ -12,11 +12,11 @@
         <a href="/strategy" class="sidebar-link{% if active_page == 'strategy' %} active{% endif %}"{% if active_page == 'strategy' %} aria-current="page"{% endif %}><i class="bi bi-sliders" aria-hidden="true"></i><span>Strategy</span></a>
         <a href="/settings/binance" class="sidebar-link{% if active_page == 'binance' %} active{% endif %}"{% if active_page == 'binance' %} aria-current="page"{% endif %}><i class="bi bi-currency-bitcoin" aria-hidden="true"></i><span>Binance</span></a>
         <a href="/settings/api-token" class="sidebar-link{% if active_page == 'api_token' %} active{% endif %}"{% if active_page == 'api_token' %} aria-current="page"{% endif %}><i class="bi bi-key" aria-hidden="true"></i><span>API token</span></a>
-        {% if user and user.is_admin %}
-        <a href="/admin/data-sources" class="sidebar-link{% if active_page == 'admin' %} active{% endif %}"{% if active_page == 'admin' %} aria-current="page"{% endif %}><i class="bi bi-database-check" aria-hidden="true"></i><span>Diagnostics</span></a>
-        {% endif %}
         <p class="sidebar-group">Elsewhere</p>
         <a href="/analysis/" class="sidebar-link" target="_blank" rel="noopener" aria-label="WSUB₿ public site, opens in a new tab"><i class="bi bi-globe2" aria-hidden="true"></i><span>WSUB₿</span><i class="bi bi-box-arrow-up-right sidebar-external" aria-hidden="true"></i></a>
+        {% if user and user.is_admin %}
+        <a href="/admin/data-sources" class="sidebar-link mt-auto small{% if active_page == 'admin' %} active{% endif %}"{% if active_page == 'admin' %} aria-current="page"{% endif %}><i class="bi bi-database-check" aria-hidden="true"></i><span>Diagnostics</span></a>
+        {% endif %}
     </nav>
     {% if user %}
     <div class="user-chip" aria-label="Signed in account">
@@ -78,10 +78,10 @@
         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="mobileMoreDropdown">
             <li><a class="dropdown-item" href="/settings/binance"><i class="bi bi-currency-bitcoin"></i> Binance</a></li>
             <li><a class="dropdown-item" href="/settings/api-token"><i class="bi bi-key"></i> API token</a></li>
+            <li><a class="dropdown-item" href="/analysis/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> WSUB₿ public site</a></li>
             {% if user and user.is_admin %}
             <li><a class="dropdown-item" href="/admin/data-sources"><i class="bi bi-database-check"></i> Diagnostics</a></li>
             {% endif %}
-            <li><a class="dropdown-item" href="/analysis/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right"></i> WSUB₿ public site</a></li>
             {% if user %}
             <li><hr class="dropdown-divider"></li>
             <li>
