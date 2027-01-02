@@ -31,7 +31,7 @@ from dca_service.auth.dependencies import get_current_user
 from dca_service.services.security import decrypt_text
 from dca_service.services.binance_client import BinanceClient
 from dca_service.services.market_history import resolve_metrics_csv_path
-from dca_service.services import external_buys
+from dca_service.services import external_buys, fx_rates
 from dca_service.services import insights as insights_service
 
 router = APIRouter()
@@ -3205,8 +3205,33 @@ def clear_watch(session: Session = Depends(get_session), user: User = Depends(ge
         session.commit()
 
 
+# Only the public FX quote is shared. Recheck on open and resume, not on every BTC tick.
+_watch_fx_cache = None
+
+
+def _watch_rate(refresh: bool):
+    global _watch_fx_cache
+    now = datetime.now(timezone.utc)
+    if not refresh and _watch_fx_cache and now < _watch_fx_cache[0]:
+        return _watch_fx_cache[1]
+    try:
+        fx = fx_rates.eur_usd_rate(now.date())
+        if not math.isfinite(fx.rate) or fx.rate <= 0:
+            fx = None
+    except fx_rates.FxUnavailable:
+        fx = None
+    _watch_fx_cache = (now + timedelta(minutes=15 if fx else 1), fx)
+    return fx
+
+
 @router.get("/watch-holding")
-def read_watch(response: Response, session: Session = Depends(get_session), user: User = Depends(get_current_user)):
+def read_watch(
+    response: Response,
+    display_currency: Literal["USD", "EUR"] | None = None,
+    refresh_fx: bool = False,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
     response.headers["Cache-Control"] = "private, no-store"
     holding = session.get(WatchHolding, user.id)
     if not holding:
@@ -3214,18 +3239,33 @@ def read_watch(response: Response, session: Session = Depends(get_session), user
 
     cost = Decimal(holding.cents) / 100
     btc = Decimal(holding.sats) / 100_000_000
-    result = dict(currency=holding.currency, cost=cost, btc=btc, average=cost / btc)
-    # Match the dashboard's USD proxy. EUR uses a direct quote, independent of funding settings.
+    currency = display_currency or holding.currency
+    result = dict(currency=holding.currency, cost=cost, btc=btc, display_currency=currency)
+    # Keep the original inputs for editing. A converted cost is a current equivalent.
+    if currency != holding.currency:
+        fx = _watch_rate(refresh_fx)
+        if fx:
+            rate = Decimal(str(fx.rate))
+            cost = cost * rate if currency == "USD" else cost / rate
+            result["fx_date"] = fx.date
+        else:
+            cost = None
+    if cost is not None:
+        result.update(display_cost=cost, average=cost / btc)
+
     try:
-        quote = _fetch_binance_realtime_price("BTCEUR" if holding.currency == "EUR" else "BTCUSDC")
+        quote = _fetch_binance_realtime_price("BTCEUR" if currency == "EUR" else "BTCUSDC")
     except HTTPException:
         return result
     if quote["stale_fallback"] or not math.isfinite(quote["price"]):
         return result
     price = Decimal(str(quote["price"]))
     value = btc * price
-    pnl = value - cost
-    return dict(result, price=price, value=value, pnl=pnl, percent=pnl * 100 / cost, updated_at=quote["updated_at"])
+    result.update(price=price, value=value, updated_at=quote["updated_at"])
+    if cost is not None:
+        pnl = value - cost
+        result.update(pnl=pnl, percent=pnl * 100 / cost)
+    return result
 
 
 @router.get("/stats/realtime-price")
