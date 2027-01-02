@@ -28,8 +28,8 @@
             letter-spacing: 0.02em;
             padding: 0.42rem 0.58rem;
         }
-        /* Ensure tooltips are visible */
-        [title] {
+        /* Reserve the help cursor for explanatory text. Titled actions stay clickable. */
+        :where(span, li, .external-buy-sub)[title]:not([role="button"], a *, button *) {
             cursor: help;
         }
         #remainingBudget[title] {

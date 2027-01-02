@@ -29,3 +29,9 @@ poetry run python -m http.server 8000 --bind 127.0.0.1 --directory docs
 Open [the local dashboard](http://127.0.0.1:8000/). Select **Refresh** to fetch the latest BTC price. Rerun `poetry run python main.py` to refresh historical data and charts.
 
 The public dashboard never places orders. The optional [SatsFlow service](DEPLOYMENT.md) can simulate scheduled purchases or place real orders on Binance.
+
+## Track a separate Bitcoin holding in SatsFlow
+
+Sign in and click **+** beside **Portfolio**. On a phone, choose **More → Set up watch-only**. Enter the total invested in EUR or USD and the BTC held, then select **Save**.
+
+Open **Watch-only** from the sidebar or **More** to see market value and unrealized profit or loss. USD estimates use BTC/USDC. Use **Edit** to update the totals or remove the holding. It stays out of your wallet balances, stats and orders.
