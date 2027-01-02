@@ -31,7 +31,7 @@ from dca_service.auth.dependencies import get_current_user
 from dca_service.services.security import decrypt_text
 from dca_service.services.binance_client import BinanceClient
 from dca_service.services.market_history import resolve_metrics_csv_path
-from dca_service.services import external_buys
+from dca_service.services import external_buys, fx_rates
 from dca_service.services import insights as insights_service
 
 router = APIRouter()
@@ -3206,7 +3206,12 @@ def clear_watch(session: Session = Depends(get_session), user: User = Depends(ge
 
 
 @router.get("/watch-holding")
-def read_watch(response: Response, session: Session = Depends(get_session), user: User = Depends(get_current_user)):
+def read_watch(
+    response: Response,
+    include_fx: bool = True,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
     response.headers["Cache-Control"] = "private, no-store"
     holding = session.get(WatchHolding, user.id)
     if not holding:
@@ -3215,6 +3220,16 @@ def read_watch(response: Response, session: Session = Depends(get_session), user
     cost = Decimal(holding.cents) / 100
     btc = Decimal(holding.sats) / 100_000_000
     result = dict(currency=holding.currency, cost=cost, btc=btc, average=cost / btc)
+    if holding.currency == "EUR" and include_fx:
+        # Only totals are recorded, so this is a current equivalent, not historical USD cost.
+        try:
+            fx = fx_rates.eur_usd_rate(datetime.now(timezone.utc).date())
+        except fx_rates.FxUnavailable:
+            pass  # The EUR position and ticker remain usable.
+        else:
+            if math.isfinite(fx.rate) and fx.rate > 0:
+                result.update(average_usd=cost * Decimal(str(fx.rate)) / btc, fx_date=fx.date)
+
     # Match the dashboard's USD proxy. EUR uses a direct quote, independent of funding settings.
     try:
         quote = _fetch_binance_realtime_price("BTCEUR" if holding.currency == "EUR" else "BTCUSDC")

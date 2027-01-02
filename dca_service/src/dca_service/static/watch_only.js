@@ -4,6 +4,7 @@
     const status = field('Status');
     const url = '/api/watch-holding';
     let holding, timer, request;
+    let nextFxCheck = 0;
 
     function pause() {
         clearTimeout(timer);
@@ -35,24 +36,43 @@
         field('Cost').textContent = money(data.cost);
         field('Btc').textContent = data.btc.toLocaleString('en-US', {maximumFractionDigits:8}) + ' BTC';
         field('Average').textContent = money(data.average);
+        const converted = data.currency === 'EUR' && data.average_usd != null;
+        field('AverageUsd').hidden = !converted;
+        field('Fx').hidden = data.currency !== 'EUR';
+        field('Fx').textContent = converted ? 'ECB · ' + data.fx_date : 'USD rate unavailable';
+        field('AverageUsd').textContent = converted
+            ? '≈ ' + data.average_usd.toLocaleString('en-US', {style:'currency', currency:'USD'}) : '';
         field('Price').textContent = money(data.price);
         field('Time').textContent = data.updated_at ?
             (data.currency === 'EUR' ? 'BTC/EUR' : 'BTC/USDC ≈ USD') + ' · Updated ' + new Date(data.updated_at).toLocaleTimeString() :
             'Live price unavailable. Retrying…';
     }
 
-    async function refresh() {
+    async function refresh(forceFx = true) {
         pause();
         if (document.hidden) return;
         const controller = new AbortController();
         request = controller;
         status.textContent = holding ? '' : 'Loading…';
         try {
-            const response = await fetch(url, {signal: controller.signal, cache:'no-store'});
+            // Refresh FX on open and resume. Five-second BTC polls reuse only this view's estimate.
+            const includeFx = forceFx || Date.now() >= nextFxCheck;
+            const response = await fetch(includeFx ? url : url + '?include_fx=false',
+                {signal: controller.signal, cache:'no-store'});
             if (response.redirected) return location.replace(response.url);
             if (!response.ok) throw Error();
             const data = await response.json();
             if (controller.signal.aborted) return;
+            if (data?.currency === 'EUR') {
+                if (includeFx) {
+                    nextFxCheck = Date.now() + (data.average_usd == null ? 1 : 15) * 60000;
+                } else if (holding?.currency === 'EUR' && holding.average === data.average) {
+                    data.average_usd = holding.average_usd;
+                    data.fx_date = holding.fx_date;
+                } else {
+                    nextFxCheck = 0;
+                }
+            }
             holding = data;
             status.textContent = '';
             if (!data) return edit();
@@ -62,7 +82,7 @@
             field('Summary').hidden = field('Edit').hidden = true;
             status.textContent = 'Could not load portfolio. Retrying…';
         }
-        timer = setTimeout(refresh, 5000);
+        timer = setTimeout(() => refresh(false), 5000);
     }
 
     async function save(method, data) {

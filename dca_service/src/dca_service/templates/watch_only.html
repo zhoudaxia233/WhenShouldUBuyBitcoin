@@ -28,6 +28,8 @@
         #watchSummary dl { display:grid; grid-template-columns:auto 1fr; gap:.8rem; }
         #watchSummary dt { font-weight:400; color:var(--dashboard-muted); }
         #watchSummary dd { margin:0; text-align:right; font-weight:500; font-variant-numeric:tabular-nums; }
+        #watchAverageUsd { display:block; font-size:1.1rem; font-weight:600; }
+        #watchAverageUsd:not([hidden]) + #watchAverage { color:var(--dashboard-muted); font-size:.875rem; }
         /* Let the amount shrink, keeping space for three letters and the arrow. */
         #watchCurrency { flex: 0 0 7rem; width: 7rem; }
         #watchForm input, #watchForm select, #watchForm button { min-height:44px; }
@@ -51,7 +53,8 @@
             <dl>
                 <dt>Invested</dt><dd id="watchCost"></dd>
                 <dt>Bitcoin held</dt><dd id="watchBtc"></dd>
-                <dt>Average cost</dt><dd id="watchAverage"></dd>
+                <dt>Average cost<small id="watchFx" style="display:block" hidden></small></dt>
+                <dd><strong id="watchAverageUsd" hidden></strong><span id="watchAverage"></span></dd>
                 <dt>BTC price</dt><dd id="watchPrice"></dd>
             </dl>
             <div class="small text-body-secondary" id="watchTime"></div>
