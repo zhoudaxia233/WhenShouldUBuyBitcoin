@@ -38,16 +38,16 @@
 #euroPortfolio [data-eur-total] {color:var(--dashboard-text); margin-left:.5rem}
 #euroPortfolio .eur-columns {display:grid; grid-template-columns:1fr 1.15fr; align-items:center; gap:2rem; margin:1rem 0}
 #euroPortfolio [data-eur="label"], #euroPortfolio p {color:var(--dashboard-muted); font-size:.875rem; margin:0}
-#euroPortfolio [data-eur="total"] {display:block; font-size:clamp(1.7rem,5cqi,2.25rem); letter-spacing:-.03em; overflow-wrap:anywhere}
+#euroPortfolio [data-eur="total"] {display:block; font-size:clamp(1.7rem,5cqi,2.25rem); overflow-wrap:anywhere}
 #euroPortfolio [data-eur="percent"] {
     display:inline-block; padding:.15rem .5rem; border-radius:.4rem; font-size:.95rem;
-    font-weight:600; background:color-mix(in srgb,currentColor 12%,transparent);
+    background:color-mix(in srgb,currentColor 12%,transparent);
 }
 #euroPortfolio dl {margin:0}
 #euroPortfolio .eur-statement {border-left:1px solid var(--dashboard-border); padding-left:2rem}
 #euroPortfolio dl div {display:flex; flex-wrap:wrap; justify-content:space-between; gap:.25rem .75rem; padding:.5rem 0}
 #euroPortfolio dt {font-weight:400}
-#euroPortfolio dd {margin:0 0 0 auto; font-weight:600; overflow-wrap:anywhere}
+#euroPortfolio dd {margin:0 0 0 auto; overflow-wrap:anywhere}
 #euroPortfolio .eur-change {border-left:2px solid var(--dashboard-border); padding-left:1rem}
 #euroPortfolio .eur-value {margin-top:.5rem; border-top:1px solid var(--dashboard-border); font-size:1.15rem}
 #euroPortfolio .eur-value dt {font-weight:600}
@@ -56,7 +56,7 @@
 #euroPortfolio .eur-rates {border-top:1px solid var(--dashboard-border); padding-top:1rem}
 #euroPortfolio .eur-rates summary {font-size:.875rem; font-weight:500}
 #euroPortfolio .eur-rates p, #euroPortfolio [data-status] {margin-top:.5rem}
-#euroPortfolio [data-source] {float:right; color:var(--dashboard-muted); font-weight:400}
+#euroPortfolio [data-source] {float:right; color:var(--dashboard-muted)}
 @container (max-width: 40rem) {
     #euroPortfolio .eur-columns {grid-template-columns:100%; gap:1rem}
     #euroPortfolio .eur-statement {border-left:0; border-top:1px solid var(--dashboard-border); padding:.5rem 0 0}
