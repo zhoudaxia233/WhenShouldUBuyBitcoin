@@ -57,7 +57,7 @@
             : 'Exchange rate unavailable. Select ' + data.currency + ' to see your average cost and P&L.';
         field('Price').textContent = money(data.price);
         field('Time').textContent = data.updated_at ?
-            (data.display_currency === 'EUR' ? 'BTC/EUR' : 'BTC/USDC ≈ USD') + ' · Updated ' + new Date(data.updated_at).toLocaleTimeString() :
+            'Updated ' + new Date(data.updated_at).toLocaleTimeString() :
             'Live price unavailable. Retrying…';
     }
 
